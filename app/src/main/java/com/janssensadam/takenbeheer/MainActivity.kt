@@ -4,11 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Greeting("Android")
+                    TakenBeheer()
                 }
             }
         }
@@ -48,6 +48,43 @@ fun TakenBeheer() {
 }
 
 @Composable
-fun BottomNavigationBar(navController: NavHostController) {
-    TODO("Not yet implemented")
+fun BottomNavigationBar(navController: androidx.navigation.NavHostController) {
+    val items = listOf(
+        "groepen" to "Groepen",
+        "taken" to "Taken",
+        "profile" to "Profile"
+    )
+    NavigationBar {
+        items.forEach { (route, label) ->
+            NavigationBarItem(
+                icon = { Icon(Icons.Outlined.Favorite, contentDescription = null) },
+                label = { Text(label) },
+                selected = navController.currentBackStackEntry?.destination?.route == route,
+                onClick = {
+                    navController.navigate(route) {
+                        navController.graph.startDestinationRoute?.let { startRoute ->
+                            popUpTo(startRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun GroepenScreen() {
+    Text("WIP Groepen")
+}
+
+@Composable
+fun TakenScreen() {
+    Text("WIP Taken")
+}
+
+@Composable
+fun ProfileScreen() {
+    Text("WIP Profile")
 }
