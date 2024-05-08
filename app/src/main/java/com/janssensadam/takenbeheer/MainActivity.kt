@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Task
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -16,6 +17,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.janssensadam.takenbeheer.screens.GroepenScreen
+import com.janssensadam.takenbeheer.screens.OverzichtScreen
+import com.janssensadam.takenbeheer.screens.ProfileScreen
+import com.janssensadam.takenbeheer.screens.TakenScreen
 import com.janssensadam.takenbeheer.ui.theme.TakenBeheerTheme
 
 data class NavigationItem(val route: String, val label: String, val icon: ImageVector)
@@ -47,6 +52,7 @@ fun TakenBeheer() {
             NavHost(navController, startDestination = "groepen") {
                 composable("groepen") { GroepenScreen() }
                 composable("taken") { TakenScreen() }
+                composable("overzicht") { OverzichtScreen() }
                 composable("profile") { ProfileScreen() }
             }
         }
@@ -58,6 +64,7 @@ fun BottomNavigationBar(navController: NavHostController) {
     val items = listOf(
         NavigationItem("groepen", "Groepen", Icons.Outlined.Groups),
         NavigationItem("taken", "Taken", Icons.Outlined.Task),
+        NavigationItem("overzicht", "Overzicht", Icons.Default.Dashboard),
         NavigationItem("profile", "Profile", Icons.Outlined.AccountCircle)
     )
     NavigationBar {
@@ -68,30 +75,15 @@ fun BottomNavigationBar(navController: NavHostController) {
                 selected = navController.currentBackStackEntry?.destination?.route == item.route,
                 onClick = {
                     navController.navigate(item.route) {
-                        navController.graph.startDestinationRoute?.let { startRoute ->
-                            popUpTo(startRoute) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        // Configuration for the navigation action
+                        popUpTo(navController.graph.startDestinationRoute!!) {
+                            saveState = true
                         }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
             )
         }
     }
-}
-
-
-@Composable
-fun GroepenScreen() {
-    Text("WIP Groepen")
-}
-
-@Composable
-fun TakenScreen() {
-    Text("WIP Taken")
-}
-
-@Composable
-fun ProfileScreen() {
-    Text("WIP Profile")
 }
