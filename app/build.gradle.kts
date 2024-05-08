@@ -51,6 +51,8 @@ android {
 
 dependencies {
 
+    implementation ("androidx.compose.material:material-icons-core:1.2.0") // Controleer de versie
+    implementation ("androidx.compose.material:material-icons-extended:1.2.0") // Voor uitgebreide iconen
     implementation ("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")

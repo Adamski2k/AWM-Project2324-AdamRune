@@ -5,14 +5,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Task
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.janssensadam.takenbeheer.ui.theme.TakenBeheerTheme
+
+data class NavigationItem(val route: String, val label: String, val icon: ImageVector)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,20 +54,20 @@ fun TakenBeheer() {
 }
 
 @Composable
-fun BottomNavigationBar(navController: androidx.navigation.NavHostController) {
+fun BottomNavigationBar(navController: NavHostController) {
     val items = listOf(
-        "groepen" to "Groepen",
-        "taken" to "Taken",
-        "profile" to "Profile"
+        NavigationItem("groepen", "Groepen", Icons.Outlined.Groups),
+        NavigationItem("taken", "Taken", Icons.Outlined.Task),
+        NavigationItem("profile", "Profile", Icons.Outlined.AccountCircle)
     )
     NavigationBar {
-        items.forEach { (route, label) ->
+        items.forEach { item ->
             NavigationBarItem(
-                icon = { Icon(Icons.Outlined.Favorite, contentDescription = null) },
-                label = { Text(label) },
-                selected = navController.currentBackStackEntry?.destination?.route == route,
+                icon = { Icon(item.icon, contentDescription = null) },
+                label = { Text(item.label) },
+                selected = navController.currentBackStackEntry?.destination?.route == item.route,
                 onClick = {
-                    navController.navigate(route) {
+                    navController.navigate(item.route) {
                         navController.graph.startDestinationRoute?.let { startRoute ->
                             popUpTo(startRoute) { saveState = true }
                             launchSingleTop = true
@@ -73,6 +79,7 @@ fun BottomNavigationBar(navController: androidx.navigation.NavHostController) {
         }
     }
 }
+
 
 @Composable
 fun GroepenScreen() {
