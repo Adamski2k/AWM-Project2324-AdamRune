@@ -1,6 +1,8 @@
 package com.janssensadam.takenbeheer
 
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -11,12 +13,20 @@ import androidx.compose.material.icons.outlined.Task
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.janssensadam.takenbeheer.models.performLogin
+import com.janssensadam.takenbeheer.screens.LoginScreen
 import com.janssensadam.takenbeheer.screens.GroepenScreen
 import com.janssensadam.takenbeheer.screens.OverzichtScreen
 import com.janssensadam.takenbeheer.screens.ProfileScreen
@@ -45,11 +55,22 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TakenBeheer() {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    var loginResult by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
+
     Scaffold(
         bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            NavHost(navController, startDestination = "groepen") {
+            NavHost(navController, startDestination = "login") {
+                composable("login") {
+                    LoginScreen { username, password ->
+                        performLogin(username, password) { success, message ->
+                            Log.d("TakenBeheer", "Login result: $success, message: $message")
+                            loginResult = Pair(success, message)
+                        }
+                    }
+                }
                 composable("groepen") { GroepenScreen() }
                 composable("taken") { TakenScreen() }
                 composable("overzicht") { OverzichtScreen() }
@@ -57,7 +78,21 @@ fun TakenBeheer() {
             }
         }
     }
+
+    // Display the toast and handle navigation based on the login result
+    LaunchedEffect(loginResult) {
+        loginResult?.let { (success, message) ->
+            if (success) {
+                navController.navigate("groepen") {
+                    popUpTo("login") { inclusive = true }
+                }
+            } else {
+                Toast.makeText(context, message ?: "Unknown error", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }
+
 
 @Composable
 fun BottomNavigationBar(navController: NavHostController) {

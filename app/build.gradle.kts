@@ -51,6 +51,9 @@ android {
 
 dependencies {
 
+    implementation ("com.squareup.retrofit2:retrofit:2.9.0") // Retrofit om met PHPs en Database te werken.
+    implementation ("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation ("com.squareup.okhttp3:logging-interceptor:4.9.1")
     implementation ("androidx.compose.material:material-icons-core:1.2.0") // Controleer de versie
     implementation ("androidx.compose.material:material-icons-extended:1.2.0") // Voor uitgebreide iconen
     implementation ("androidx.navigation:navigation-compose:2.7.7")
