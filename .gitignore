@@ -12,6 +12,4 @@
 /captures
 .externalNativeBuild
 .cxx
-/app
-/.gradle
-/.idea
+local.properties
