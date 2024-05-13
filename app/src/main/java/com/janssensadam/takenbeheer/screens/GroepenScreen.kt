@@ -54,7 +54,7 @@ fun GroepenScreen() {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            for (i in 1..5) {
+            for (i in 1..6 step 2) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -62,8 +62,10 @@ fun GroepenScreen() {
                     Button(onClick = { /* Handle click */ }, modifier = Modifier.weight(1f)) {
                         Text("Groep $i")
                     }
-                    Button(onClick = { /* Handle click */ }, modifier = Modifier.weight(1f)) {
-                        Text("Groep $i")
+                    if (i + 1 <= 6) {
+                        Button(onClick = { /* Handle click */ }, modifier = Modifier.weight(1f)) {
+                            Text("Groep ${i + 1}")
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

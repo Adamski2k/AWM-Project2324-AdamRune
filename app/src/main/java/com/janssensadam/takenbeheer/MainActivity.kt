@@ -59,7 +59,11 @@ fun TakenBeheer() {
     var loginResult by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
 
     Scaffold(
-        bottomBar = { BottomNavigationBar(navController) }
+        bottomBar = {
+            if (loginResult?.first == true) {
+                BottomNavigationBar(navController)
+            }
+        }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController, startDestination = "login") {
@@ -68,6 +72,11 @@ fun TakenBeheer() {
                         performLogin(username, password) { success, message ->
                             Log.d("TakenBeheer", "Login result: $success, message: $message")
                             loginResult = Pair(success, message)
+                            if (success) {
+                                navController.navigate("groepen") {
+                                    popUpTo("login") { inclusive = true }
+                                }
+                            }
                         }
                     }
                 }
@@ -79,20 +88,14 @@ fun TakenBeheer() {
         }
     }
 
-    // Display the toast and handle navigation based on the login result
     LaunchedEffect(loginResult) {
         loginResult?.let { (success, message) ->
-            if (success) {
-                navController.navigate("groepen") {
-                    popUpTo("login") { inclusive = true }
-                }
-            } else {
-                Toast.makeText(context, message ?: "Unknown error", Toast.LENGTH_SHORT).show()
+            if (!success) {
+                Toast.makeText(context, message ?: "Onbekende fout", Toast.LENGTH_SHORT).show()
             }
         }
     }
 }
-
 
 @Composable
 fun BottomNavigationBar(navController: NavHostController) {
