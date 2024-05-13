@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.janssensadam.takenbeheer.models.performLogin
 import com.janssensadam.takenbeheer.screens.LoginScreen
@@ -105,20 +106,24 @@ fun BottomNavigationBar(navController: NavHostController) {
         NavigationItem("overzicht", "Overzicht", Icons.Default.Dashboard),
         NavigationItem("profile", "Profile", Icons.Outlined.AccountCircle)
     )
+
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
     NavigationBar {
         items.forEach { item ->
             NavigationBarItem(
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(item.label) },
-                selected = navController.currentBackStackEntry?.destination?.route == item.route,
+                selected = currentRoute == item.route,
                 onClick = {
-                    navController.navigate(item.route) {
-                        // Configuration for the navigation action
-                        popUpTo(navController.graph.startDestinationRoute!!) {
-                            saveState = true
+                    if (currentRoute != item.route) {
+                        navController.navigate(item.route) {
+                            popUpTo(navController.graph.startDestinationRoute!!) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                        launchSingleTop = true
-                        restoreState = true
                     }
                 }
             )
