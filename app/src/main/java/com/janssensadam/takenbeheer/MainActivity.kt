@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.janssensadam.takenbeheer.models.performLogin
 import com.janssensadam.takenbeheer.screens.LoginScreen
 import com.janssensadam.takenbeheer.screens.GroepenScreen
@@ -40,13 +42,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            TakenBeheerTheme {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    TakenBeheer()
+            val navController = rememberNavController()
+            NavHost(navController = navController, startDestination = "login") {
+                composable("login") {
+                    LoginScreen { username, password ->
+                        navController.navigate("groepen/$username/$password")
+                    }
+                }
+                composable(
+                    route = "groepen/{username}/{password}",
+                    arguments = listOf(
+                        navArgument("username") { type = NavType.StringType },
+                        navArgument("password") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val username = backStackEntry.arguments?.getString("username") ?: ""
+                    val password = backStackEntry.arguments?.getString("password") ?: ""
+                    GroepenScreen(username, password)
                 }
             }
         }
@@ -58,6 +70,8 @@ fun TakenBeheer() {
     val navController = rememberNavController()
     val context = LocalContext.current
     var loginResult by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
     Scaffold(
         bottomBar = {
@@ -69,34 +83,39 @@ fun TakenBeheer() {
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(navController, startDestination = "login") {
                 composable("login") {
-                    LoginScreen { username, password ->
-                        performLogin(username, password) { success, message ->
+                    LoginScreen { user, pass ->
+                        performLogin(user, pass) { success, message ->
                             Log.d("TakenBeheer", "Login result: $success, message: $message")
                             loginResult = Pair(success, message)
                             if (success) {
-                                navController.navigate("groepen") {
+                                username = user
+                                password = pass
+                                navController.navigate("groepen/$username/$password") {
                                     popUpTo("login") { inclusive = true }
                                 }
                             }
                         }
                     }
                 }
-                composable("groepen") { GroepenScreen() }
+                composable(
+                    route = "groepen/{username}/{password}",
+                    arguments = listOf(
+                        navArgument("username") { type = NavType.StringType },
+                        navArgument("password") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val user = backStackEntry.arguments?.getString("username") ?: ""
+                    val pass = backStackEntry.arguments?.getString("password") ?: ""
+                    GroepenScreen(user, pass)
+                }
                 composable("taken") { TakenScreen() }
                 composable("overzicht") { OverzichtScreen() }
                 composable("profile") { ProfileScreen() }
             }
         }
     }
-
-    LaunchedEffect(loginResult) {
-        loginResult?.let { (success, message) ->
-            if (!success) {
-                Toast.makeText(context, message ?: "Onbekende fout", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
 }
+
 
 @Composable
 fun BottomNavigationBar(navController: NavHostController) {

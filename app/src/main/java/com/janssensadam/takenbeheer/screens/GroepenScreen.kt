@@ -1,40 +1,38 @@
 package com.janssensadam.takenbeheer.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.janssensadam.takenbeheer.network.ApiService
+import com.janssensadam.takenbeheer.network.Group
+import com.janssensadam.takenbeheer.network.GroupsResponse
+import com.janssensadam.takenbeheer.network.LoginRequest
+import com.janssensadam.takenbeheer.network.RetrofitClient
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GroepenScreen() {
+fun GroepenScreen(username: String, password: String) {
     var showDialog by remember { mutableStateOf(false) }
+    var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        fetchGroups(username, password) { fetchedGroups ->
+            groups = fetchedGroups
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -48,33 +46,45 @@ fun GroepenScreen() {
             }
         }
     ) { innerPadding ->
-        Column(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            for (i in 1..6 step 2) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(onClick = { /* Handle click */ }, modifier = Modifier.weight(1f)) {
-                        Text("Groep $i")
-                    }
-                    if (i + 1 <= 6) {
-                        Button(onClick = { /* Handle click */ }, modifier = Modifier.weight(1f)) {
-                            Text("Groep ${i + 1}")
-                        }
-                    }
+            items(groups.size) { index ->
+                Button(onClick = { /* Handle click */ }, modifier = Modifier.fillMaxWidth()) {
+                    Text(groups[index].name)
                 }
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
         if (showDialog) {
             MaakGroepAanDialog { showDialog = false }
         }
     }
+}
+
+private fun fetchGroups(username: String, password: String, onGroupsFetched: (List<Group>) -> Unit) {
+    val apiService = RetrofitClient.apiService
+    val call = apiService.getGroups(LoginRequest(username = username, password = password))
+
+    call.enqueue(object : Callback<GroupsResponse> {
+        override fun onResponse(call: Call<GroupsResponse>, response: Response<GroupsResponse>) {
+            if (response.isSuccessful) {
+                val groupsResponse = response.body()
+                if (groupsResponse != null && groupsResponse.success) {
+                    onGroupsFetched(groupsResponse.groups ?: emptyList())
+                }
+            }
+        }
+
+        override fun onFailure(call: Call<GroupsResponse>, t: Throwable) {
+            // Handle failure
+        }
+    })
 }
 
 @Composable
