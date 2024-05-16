@@ -5,8 +5,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.outlined.Groups
@@ -14,13 +12,9 @@ import androidx.compose.material.icons.outlined.Task
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -28,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.janssensadam.takenbeheer.models.LoginViewModel
 import com.janssensadam.takenbeheer.models.performLogin
 import com.janssensadam.takenbeheer.screens.LoginScreen
 import com.janssensadam.takenbeheer.screens.GroepenScreen
@@ -42,13 +37,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            TakenBeheerApp()
+            val loginViewModel: LoginViewModel = viewModel()
+            TakenBeheerApp(loginViewModel)
         }
     }
 }
 
 @Composable
-fun TakenBeheerApp() {
+fun TakenBeheerApp(loginViewModel: LoginViewModel) {
     TakenBeheerTheme {
         val navController = rememberNavController()
         var loginResultaat by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
@@ -56,7 +52,7 @@ fun TakenBeheerApp() {
         Scaffold(
             bottomBar = {
                 if (loginResultaat?.first == true) {
-                    BottomNavigationBar(navController)
+                    BottomNavigationBar(navController, loginViewModel)
                 }
             }
         ) { innerPadding ->
@@ -65,9 +61,9 @@ fun TakenBeheerApp() {
                     composable("login") {
                         LoginScreen { username, password ->
                             performLogin(username, password) { success, message ->
-                                Log.d("TakenBeheer", "Login resultaat: $success, bericht: $message")
                                 loginResultaat = Pair(success, message)
                                 if (success) {
+                                    loginViewModel.setLoginDetails(username, password)
                                     navController.navigate("groepen/$username/$password") {
                                         popUpTo("login") { inclusive = true }
                                     }
@@ -96,7 +92,7 @@ fun TakenBeheerApp() {
 }
 
 @Composable
-fun BottomNavigationBar(navController: NavHostController) {
+fun BottomNavigationBar(navController: NavHostController, loginViewModel: LoginViewModel) {
     val items = listOf(
         NavigatieItem("groepen", "Groepen", Icons.Outlined.Groups),
         NavigatieItem("taken", "Taken", Icons.Outlined.Task),
@@ -111,10 +107,21 @@ fun BottomNavigationBar(navController: NavHostController) {
             NavigationBarItem(
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(item.label) },
-                selected = huidigeRoute?.destination?.route == item.route,
+                selected = huidigeRoute?.destination?.route?.startsWith(item.route) == true,
                 onClick = {
                     if (huidigeRoute?.destination?.route != item.route) {
-                        navController.navigate(item.route) {
+                        val route = if (item.route == "groepen") {
+                            val username = loginViewModel.username
+                            val password = loginViewModel.password
+                            if (username != null && password != null) {
+                                "groepen/$username/$password"
+                            } else {
+                                "login"
+                            }
+                        } else {
+                            item.route
+                        }
+                        navController.navigate(route) {
                             popUpTo(navController.graph.startDestinationRoute!!) {
                                 saveState = true
                             }
@@ -124,49 +131,6 @@ fun BottomNavigationBar(navController: NavHostController) {
                     }
                 }
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-fun LoginScreen(onLogin: (String, String) -> Unit) {
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val username = "adam"
-    val password = "adam"
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        TextField(
-            value = username,
-            onValueChange = {},
-            label = { Text("Gebruikersnaam") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
-            enabled = false // Verhinderen dat de gebruiker de waarde kan wijzigen
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        TextField(
-            value = password,
-            onValueChange = {},
-            label = { Text("Wachtwoord") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    keyboardController?.hide()
-                    onLogin(username, password)
-                }
-            ),
-            enabled = false // Verhinderen dat de gebruiker de waarde kan wijzigen
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = { onLogin(username, password) }) {
-            Text("Login")
         }
     }
 }

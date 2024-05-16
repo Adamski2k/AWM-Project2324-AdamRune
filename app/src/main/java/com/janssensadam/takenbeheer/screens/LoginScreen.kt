@@ -17,8 +17,8 @@ import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun LoginScreen(onLoginSuccess: (String, String) -> Unit) {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("Adam") }
+    var password by remember { mutableStateOf("Adam") }
     var isPasswordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
