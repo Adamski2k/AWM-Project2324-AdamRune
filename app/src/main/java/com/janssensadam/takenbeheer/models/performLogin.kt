@@ -18,7 +18,7 @@ fun performLogin(username: String, password: String, onResult: (Boolean, String?
                 val loginResponse = response.body()
                 Log.d("performLogin", "Login successful: $loginResponse")
                 if (loginResponse != null) {
-                    onResult(loginResponse.success, loginResponse.message ?: "No message")
+                    onResult(loginResponse.success, loginResponse.message)
                 } else {
                     Log.e("performLogin", "Login response is null")
                     onResult(false, "Login response is null")
