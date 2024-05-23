@@ -1,9 +1,102 @@
 package com.janssensadam.takenbeheer.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.janssensadam.takenbeheer.network.RetrofitClient
+import com.janssensadam.takenbeheer.network.Task
+import com.janssensadam.takenbeheer.network.TasksResponse
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TakenScreen() {
-    Text("WIP Taken")
+    var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        fetchTasks { fetchedTasks ->
+            tasks = fetchedTasks
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Uw taken") }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { /* Doe hier nog niets */ }) {
+                Icon(Icons.Filled.Add, contentDescription = "Taak Toevoegen")
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            items(tasks) { task ->
+                TaskItem(task = task)
+            }
+        }
+    }
+}
+
+@Composable
+fun TaskItem(task: Task) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+            .wrapContentHeight()
+    ) {
+        Text(text = "Taak: ${task.taskname}")
+        Text(text = "Datum en tijd: ${task.datetime}")
+        Text(text = "Status: ${task.status}")
+    }
+}
+
+private fun fetchTasks(onTasksFetched: (List<Task>) -> Unit) {
+    val apiService = RetrofitClient.apiService
+    val call = apiService.getTasks()
+
+    call.enqueue(object : Callback<TasksResponse> {
+        override fun onResponse(call: Call<TasksResponse>, response: Response<TasksResponse>) {
+            if (response.isSuccessful) {
+                val tasksResponse = response.body()
+                if (tasksResponse != null) {
+                    onTasksFetched(tasksResponse.data ?: emptyList())
+                }
+            }
+        }
+
+        override fun onFailure(call: Call<TasksResponse>, t: Throwable) {
+            // Handle failure
+        }
+    })
 }

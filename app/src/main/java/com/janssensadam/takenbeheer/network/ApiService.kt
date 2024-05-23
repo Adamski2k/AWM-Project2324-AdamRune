@@ -10,6 +10,16 @@ data class LoginResponse(val success: Boolean, val message: String)
 data class Group(val name: String, val groep_id: Int)
 data class GroupsResponse(val success: Boolean, val groups: List<Group>?)
 data class CreateGroupRequest(val name: String, val username: String)
+data class Task(
+    val task_id: Int,
+    val taskname: String,
+    val datetime: String,
+    val status_id: Int,
+    val status: String
+)
+data class TasksResponse(
+    val data: List<Task>?
+)
 
 interface ApiService {
     @POST("login.php")
@@ -20,4 +30,7 @@ interface ApiService {
 
     @POST("createGroep.php")
     fun createGroup(@Body request: CreateGroupRequest): Call<ResponseBody>
+
+    @POST("getTasksTakenoverzicht.php")
+    fun getTasks(): Call<TasksResponse>
 }
