@@ -20,7 +20,7 @@ data class Task(
 data class TasksResponse(
     val data: List<Task>?
 )
-
+data class AddTaskRequest(val groep_id: Int, val taskname: String)
 interface ApiService {
     @POST("login.php")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
@@ -33,4 +33,7 @@ interface ApiService {
 
     @POST("getTasksTakenoverzicht.php")
     fun getTasks(): Call<TasksResponse>
+
+    @POST( "createTask.php")
+    fun addTask(@Body request: AddTaskRequest): Call<ResponseBody>
 }

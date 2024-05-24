@@ -1,17 +1,25 @@
 package com.janssensadam.takenbeheer
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Task
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -24,8 +32,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.janssensadam.takenbeheer.models.LoginViewModel
 import com.janssensadam.takenbeheer.models.performLogin
-import com.janssensadam.takenbeheer.screens.LoginScreen
 import com.janssensadam.takenbeheer.screens.GroepenScreen
+import com.janssensadam.takenbeheer.screens.LoginScreen
 import com.janssensadam.takenbeheer.screens.OverzichtScreen
 import com.janssensadam.takenbeheer.screens.ProfileScreen
 import com.janssensadam.takenbeheer.screens.TakenScreen
@@ -82,7 +90,17 @@ fun TakenBeheerApp(loginViewModel: LoginViewModel) {
                         val password = backStackEntry.arguments?.getString("password") ?: ""
                         GroepenScreen(username, password)
                     }
-                    composable("taken") { TakenScreen() }
+                    composable(
+                        route = "taken/{username}/{password}",
+                        arguments = listOf(
+                            navArgument("username") { type = NavType.StringType },
+                            navArgument("password") { type = NavType.StringType }
+                        )
+                    ) { backStackEntry ->
+                        val username = backStackEntry.arguments?.getString("username") ?: ""
+                        val password = backStackEntry.arguments?.getString("password") ?: ""
+                        TakenScreen(username, password)
+                    }
                     composable("overzicht") { OverzichtScreen() }
                     composable("profile") { ProfileScreen() }
                 }
@@ -110,16 +128,26 @@ fun BottomNavigationBar(navController: NavHostController, loginViewModel: LoginV
                 selected = huidigeRoute?.destination?.route?.startsWith(item.route) == true,
                 onClick = {
                     if (huidigeRoute?.destination?.route != item.route) {
-                        val route = if (item.route == "groepen") {
-                            val username = loginViewModel.username
-                            val password = loginViewModel.password
-                            if (username != null && password != null) {
-                                "groepen/$username/$password"
-                            } else {
-                                "login"
+                        val route = when (item.route) {
+                            "groepen" -> {
+                                val username = loginViewModel.username
+                                val password = loginViewModel.password
+                                if (username != null && password != null) {
+                                    "groepen/$username/$password"
+                                } else {
+                                    "login"
+                                }
                             }
-                        } else {
-                            item.route
+                            "taken" -> {
+                                val username = loginViewModel.username
+                                val password = loginViewModel.password
+                                if (username != null && password != null) {
+                                    "taken/$username/$password"
+                                } else {
+                                    "login"
+                                }
+                            }
+                            else -> item.route
                         }
                         navController.navigate(route) {
                             popUpTo(navController.graph.startDestinationRoute!!) {

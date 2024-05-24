@@ -1,5 +1,6 @@
 package com.janssensadam.takenbeheer.screens
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +31,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.janssensadam.takenbeheer.network.Group
+import com.janssensadam.takenbeheer.network.GroupsResponse
+import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.Task
 import com.janssensadam.takenbeheer.network.TasksResponse
@@ -37,26 +41,38 @@ import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TakenScreen() {
+fun TakenScreen(username: String, password: String) {
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
+    var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
+    var showDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         fetchTasks { fetchedTasks ->
             tasks = fetchedTasks
+        }
+        fetchGroups(username, password) { fetchedGroups ->
+            groups = fetchedGroups
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Uw taken") }
+                title = {
+                    Text(
+                        "Uw taken",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp
+                        ),
+                    )
+                }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { /* Doe hier nog niets */ }) {
+            FloatingActionButton(onClick = { showDialog = true }) {
                 Icon(Icons.Filled.Add, contentDescription = "Taak Toevoegen")
             }
         }
@@ -70,12 +86,23 @@ fun TakenScreen() {
                 TaskItem(task = task)
             }
         }
+
+        if (showDialog) {
+            AddTaskDialog(
+                groups = groups,
+                onDismiss = { showDialog = false },
+                onTaskAdded = {
+                    fetchTasks { fetchedTasks ->
+                        tasks = fetchedTasks
+                    }
+                }
+            )
+        }
     }
 }
 
 @Composable
 fun TaskItem(task: Task) {
-    // We gaan ervan uit dat de datetime string het formaat "yyyy-MM-dd HH:mm:ss" heeft
     val datetimeParts = task.datetime.split(" ")
     val date = datetimeParts.getOrNull(0) ?: "Onbekende datum"
     val time = datetimeParts.getOrNull(1) ?: "Onbekende tijd"
@@ -98,19 +125,19 @@ fun TaskItem(task: Task) {
                 text = "Taak: ${task.taskname}",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp
+                    fontSize = 20.sp
                 )
             )
             Text(
-                text = "Gemaakt op $date om $time.",
+                text = "Gemaakt op $date om $time",
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp
+                    fontSize = 18.sp
                 )
             )
             Text(
                 text = "Status: ${task.status}",
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp
+                    fontSize = 18.sp
                 )
             )
         }
@@ -133,6 +160,31 @@ private fun fetchTasks(onTasksFetched: (List<Task>) -> Unit) {
 
         override fun onFailure(call: Call<TasksResponse>, t: Throwable) {
             // Handle failure
+        }
+    })
+}
+
+private fun fetchGroups(username: String, password: String, onGroupsFetched: (List<Group>) -> Unit) {
+    Log.d("fetchGroups", "Fetching groups for user: $username")
+    val apiService = RetrofitClient.apiService
+    val call = apiService.getGroups(LoginRequest(username = username, password = password))
+
+    call.enqueue(object : Callback<GroupsResponse> {
+        override fun onResponse(call: Call<GroupsResponse>, response: Response<GroupsResponse>) {
+            Log.d("fetchGroups", "Response received: ${response.isSuccessful}")
+            if (response.isSuccessful) {
+                val groupsResponse = response.body()
+                Log.d("fetchGroups", "Groups response: $groupsResponse")
+                if (groupsResponse != null && groupsResponse.success) {
+                    onGroupsFetched(groupsResponse.groups ?: emptyList())
+                }
+            } else {
+                Log.e("fetchGroups", "Error response: ${response.errorBody()?.string()}")
+            }
+        }
+
+        override fun onFailure(call: Call<GroupsResponse>, t: Throwable) {
+            Log.e("fetchGroups", "Failed to fetch groups", t)
         }
     })
 }
