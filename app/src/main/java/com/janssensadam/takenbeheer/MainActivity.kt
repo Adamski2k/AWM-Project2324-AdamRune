@@ -102,7 +102,15 @@ fun TakenBeheerApp(loginViewModel: LoginViewModel) {
                         TakenScreen(username, password)
                     }
                     composable("overzicht") { OverzichtScreen() }
-                    composable("profile") { ProfileScreen() }
+                    composable(
+                        route = "profile/{username}",
+                        arguments = listOf(
+                            navArgument("username") { type = NavType.StringType }
+                        )
+                    ) { backStackEntry ->
+                        val username = backStackEntry.arguments?.getString("username") ?: ""
+                        ProfileScreen(username)
+                    }
                 }
             }
         }
@@ -143,6 +151,14 @@ fun BottomNavigationBar(navController: NavHostController, loginViewModel: LoginV
                                 val password = loginViewModel.password
                                 if (username != null && password != null) {
                                     "taken/$username/$password"
+                                } else {
+                                    "login"
+                                }
+                            }
+                            "profile" -> {
+                                val username = loginViewModel.username
+                                if (username != null) {
+                                    "profile/$username"
                                 } else {
                                     "login"
                                 }
