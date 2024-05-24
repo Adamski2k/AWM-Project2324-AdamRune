@@ -15,7 +15,8 @@ data class Task(
     val taskname: String,
     val datetime: String,
     val status_id: Int,
-    val status: String
+    val status: String,
+    val group_name: String
 )
 data class TasksResponse(
     val data: List<Task>?
