@@ -39,3 +39,26 @@ fun addTask(context: Context, groepId: Int, taskName: String, onSuccess: () -> U
         }
     })
 }
+
+fun fetchProfileImage(context: Context, username: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) {
+    RetrofitClient.apiService.getProfileImage(username).enqueue(object : Callback<ProfileImageResponse> {
+        override fun onResponse(call: Call<ProfileImageResponse>, response: Response<ProfileImageResponse>) {
+            if (response.isSuccessful) {
+                val profileImageResponse = response.body()
+                if (profileImageResponse?.status == "success") {
+                    profileImageResponse.image?.let {
+                        onSuccess(it)
+                    } ?: onFailure("No image found")
+                } else {
+                    onFailure(profileImageResponse?.error ?: "Unknown error")
+                }
+            } else {
+                onFailure("Failed to fetch profile image: ${response.message()}")
+            }
+        }
+
+        override fun onFailure(call: Call<ProfileImageResponse>, t: Throwable) {
+            onFailure("Network error: ${t.message}")
+        }
+    })
+}

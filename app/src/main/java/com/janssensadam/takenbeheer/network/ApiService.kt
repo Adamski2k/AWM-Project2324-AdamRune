@@ -3,7 +3,9 @@ package com.janssensadam.takenbeheer.network
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 data class LoginRequest(val username: String, val password: String)
 data class LoginResponse(val success: Boolean, val message: String)
@@ -22,6 +24,11 @@ data class TasksResponse(
     val data: List<Task>?
 )
 data class AddTaskRequest(val groep_id: Int, val taskname: String)
+data class ProfileImageResponse(
+    val status: String,
+    val image: String?,
+    val error: String?
+)
 interface ApiService {
     @POST("login.php")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
@@ -37,4 +44,6 @@ interface ApiService {
 
     @POST( "createTask.php")
     fun addTask(@Body request: AddTaskRequest): Call<ResponseBody>
+    @GET("getpfp.php")
+    fun getProfileImage(@Query("username") username: String): Call<ProfileImageResponse>
 }
