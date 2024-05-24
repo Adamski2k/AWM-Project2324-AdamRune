@@ -1,19 +1,56 @@
 package com.janssensadam.takenbeheer.screens
 
-import androidx.compose.foundation.layout.*
+import android.widget.ImageView
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.*
+import androidx.compose.material.Button
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.material.TextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.viewinterop.AndroidView
+import com.bumptech.glide.Glide
+
+@Composable
+fun GlideImage(
+    imageUrl: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    AndroidView(
+        factory = { context ->
+            ImageView(context).apply {
+                Glide.with(context)
+                    .load(imageUrl)
+                    .into(this)
+            }
+        },
+        modifier = modifier
+    )
+}
 
 @Composable
 fun LoginScreen(onLoginSuccess: (String, String) -> Unit) {
@@ -29,8 +66,15 @@ fun LoginScreen(onLoginSuccess: (String, String) -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = "Takenbeheer", style = MaterialTheme.typography.displayLarge)
-        Text(text = "Login", style = MaterialTheme.typography.displayMedium)
+        GlideImage(
+            imageUrl = "https://adamjanssens.be/TakenBeheer/php/foto/logoSpin.gif",
+            modifier = Modifier.size(128.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(text = "Takenbeheer", style = MaterialTheme.typography.h4)
+        Text(text = "Login", style = MaterialTheme.typography.h5)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -65,11 +109,6 @@ fun LoginScreen(onLoginSuccess: (String, String) -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(text = "Login")
-        }
-
-        if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = errorMessage ?: "", color = MaterialTheme.colorScheme.error)
         }
     }
 }
