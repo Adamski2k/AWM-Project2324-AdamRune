@@ -1,6 +1,9 @@
 package com.janssensadam.takenbeheer.network
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
@@ -61,4 +64,20 @@ fun fetchProfileImage(context: Context, username: String, onSuccess: (String) ->
             onFailure("Network error: ${t.message}")
         }
     })
+}
+
+fun uploadProfileImage(context: Context, username: String, imageData: String, onSuccess: () -> Unit, onFailure: (String) -> Unit) {
+    val request = UploadRequest(username = username, pfp = imageData)
+    CoroutineScope(Dispatchers.IO).launch {
+        try {
+            val response = RetrofitClient.apiService.uploadProfileImage(request)
+            if (response.status == "success") {
+                onSuccess()
+            } else {
+                onFailure(response.error ?: "Unknown error")
+            }
+        } catch (e: Exception) {
+            onFailure("Network error: ${e.message}")
+        }
+    }
 }

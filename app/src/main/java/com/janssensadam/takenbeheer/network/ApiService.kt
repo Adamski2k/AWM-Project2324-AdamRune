@@ -29,6 +29,8 @@ data class ProfileImageResponse(
     val image: String?,
     val error: String?
 )
+data class UploadRequest(val username: String, val pfp: String)
+data class UploadResponse(val status: String, val error: String?)
 interface ApiService {
     @POST("login.php")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
@@ -46,4 +48,6 @@ interface ApiService {
     fun addTask(@Body request: AddTaskRequest): Call<ResponseBody>
     @GET("getpfp.php")
     fun getProfileImage(@Query("username") username: String): Call<ProfileImageResponse>
+    @POST("uploadpfp.php")
+    suspend fun uploadProfileImage(@Body requestBody: UploadRequest): UploadResponse
 }
