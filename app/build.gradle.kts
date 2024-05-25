@@ -56,6 +56,9 @@ dependencies {
     implementation ("com.github.bumptech.glide:glide:4.12.0")
     kapt ("com.github.bumptech.glide:compiler:4.12.0")
 
+    // Cropper
+    implementation ("com.github.yalantis:ucrop:2.2.8")
+
     // Jetpack Compose
     implementation ("androidx.compose.ui:ui:1.0.5")
     implementation ("androidx.compose.material:material:1.0.5")

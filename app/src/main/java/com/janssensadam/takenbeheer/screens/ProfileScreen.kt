@@ -1,8 +1,10 @@
 package com.janssensadam.takenbeheer.screens
 
+import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Base64
+import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,14 +44,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.uploadProfileImage
+import com.yalantis.ucrop.UCrop
 import java.io.ByteArrayOutputStream
-import android.util.Base64 as Base64_fix
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(username: String) {
     var profileImage by remember { mutableStateOf<String?>(null) }
-    var selectedImage by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     val context = LocalContext.current
 
     LaunchedEffect(username) {
@@ -58,16 +61,36 @@ fun ProfileScreen(username: String) {
                 profileImage = image
             },
             onFailure = { error ->
-                // Handle error
+                Log.e("ProfileScreen", "Failed to fetch profile image: $error")
             }
         )
     }
 
+    val cropImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val resultUri = UCrop.getOutput(result.data!!)
+            resultUri?.let { uri ->
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    val selectedImage = BitmapFactory.decodeStream(inputStream)
+                    uploadCroppedImage(selectedImage, username, context) { newProfileImage ->
+                        profileImage = newProfileImage // Update de profielfoto direct na het uploaden
+                    }
+                }
+            }
+        } else if (result.resultCode == Activity.RESULT_CANCELED) {
+            val cropError = UCrop.getError(result.data!!)
+            Log.e("ProfileScreen", "Crop error: ${cropError?.message}")
+        }
+    }
+
     val imagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
-            context.contentResolver.openInputStream(it)?.use { inputStream ->
-                selectedImage = BitmapFactory.decodeStream(inputStream)
-            }
+            selectedImageUri = it
+            val destinationUri = Uri.fromFile(File(context.cacheDir, "cropped_${System.currentTimeMillis()}.jpg"))
+            val cropIntent = UCrop.of(it, destinationUri)
+                .withAspectRatio(1f, 1f)
+                .getIntent(context)
+            cropImageLauncher.launch(cropIntent)
         }
     }
 
@@ -98,7 +121,7 @@ fun ProfileScreen(username: String) {
         ) {
             // Profile image
             profileImage?.let {
-                val imageBytes = Base64_fix.decode(it, Base64_fix.DEFAULT)
+                val imageBytes = android.util.Base64.decode(it, android.util.Base64.DEFAULT)
 
                 // Handle potential decoding error
                 val bitmap = try {
@@ -165,39 +188,22 @@ fun ProfileScreen(username: String) {
             ) {
                 Text("Upload profielfoto")
             }
-
-            selectedImage?.let { bitmap ->
-                Button(
-                    onClick = {
-                        val outputStream = ByteArrayOutputStream()
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
-                        val byteArray = outputStream.toByteArray()
-                        val base64String = Base64.encodeToString(byteArray, Base64.DEFAULT)
-
-                        uploadProfileImage(context, username, base64String,
-                            onSuccess = {
-                                // Refresh profile image
-                                fetchProfileImage(context, username,
-                                    onSuccess = { image ->
-                                        profileImage = image
-                                    },
-                                    onFailure = { error ->
-                                        // Handle error
-                                    }
-                                )
-                            },
-                            onFailure = { error ->
-                                // Handle error
-                            }
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Text("Bevestig upload")
-                }
-            }
         }
     }
+}
+
+fun uploadCroppedImage(bitmap: Bitmap, username: String, context: Context, onSuccess: (String) -> Unit) {
+    val outputStream = ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
+    val byteArray = outputStream.toByteArray()
+    val base64String = android.util.Base64.encodeToString(byteArray, android.util.Base64.DEFAULT)
+
+    uploadProfileImage(context, username, base64String,
+        onSuccess = {
+            onSuccess(base64String)
+        },
+        onFailure = { error ->
+            Log.e("ProfileScreen", "Failed to upload profile image: $error")
+        }
+    )
 }
