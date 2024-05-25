@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -42,17 +43,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.google.accompanist.permissions.rememberPermissionState
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.uploadProfileImage
 import com.yalantis.ucrop.UCrop
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun ProfileScreen(username: String) {
     var profileImage by remember { mutableStateOf<String?>(null) }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var showDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     LaunchedEffect(username) {
@@ -93,6 +100,26 @@ fun ProfileScreen(username: String) {
             cropImageLauncher.launch(cropIntent)
         }
     }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success) {
+            selectedImageUri?.let {
+                val destinationUri = Uri.fromFile(File(context.cacheDir, "cropped_${System.currentTimeMillis()}.jpg"))
+                val cropIntent = UCrop.of(it, destinationUri)
+                    .withAspectRatio(1f, 1f)
+                    .getIntent(context)
+                cropImageLauncher.launch(cropIntent)
+            }
+        }
+    }
+
+    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
+    val storagePermissionsState = rememberMultiplePermissionsState(
+        listOf(
+            android.Manifest.permission.READ_EXTERNAL_STORAGE,
+            android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        )
+    )
 
     Scaffold(
         topBar = {
@@ -180,7 +207,7 @@ fun ProfileScreen(username: String) {
             // Button to upload profile image
             Button(
                 onClick = {
-                    imagePickerLauncher.launch("image/*")
+                    showDialog = true
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -188,6 +215,45 @@ fun ProfileScreen(username: String) {
             ) {
                 Text("Upload profielfoto")
             }
+        }
+
+        if (showDialog) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                title = { Text(text = "Kies een optie") },
+                text = { Text("Selecteer een foto uit uw galerij of maak een nieuwe foto met uw camera.") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showDialog = false
+                            if (storagePermissionsState.allPermissionsGranted) {
+                                imagePickerLauncher.launch("image/*")
+                            } else {
+                                storagePermissionsState.launchMultiplePermissionRequest()
+                            }
+                        }
+                    ) {
+                        Text("Galerij")
+                    }
+                },
+                dismissButton = {
+                    Button(
+                        onClick = {
+                            showDialog = false
+                            if (cameraPermissionState.status.isGranted) {
+                                val file = File(context.cacheDir, "camera_${System.currentTimeMillis()}.jpg")
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                selectedImageUri = uri
+                                cameraLauncher.launch(uri)
+                            } else {
+                                cameraPermissionState.launchPermissionRequest()
+                            }
+                        }
+                    ) {
+                        Text("Camera")
+                    }
+                }
+            )
         }
     }
 }
@@ -200,7 +266,7 @@ fun uploadCroppedImage(bitmap: Bitmap, username: String, context: Context, onSuc
 
     uploadProfileImage(context, username, base64String,
         onSuccess = {
-            onSuccess(base64String)
+            onSuccess(base64String) // Roep de callback aan met de nieuwe profielfoto
         },
         onFailure = { error ->
             Log.e("ProfileScreen", "Failed to upload profile image: $error")

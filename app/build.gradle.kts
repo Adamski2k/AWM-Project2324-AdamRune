@@ -56,6 +56,9 @@ dependencies {
     implementation ("com.github.bumptech.glide:glide:4.12.0")
     kapt ("com.github.bumptech.glide:compiler:4.12.0")
 
+    // Camera
+    implementation ("com.google.accompanist:accompanist-permissions:0.28.0")
+
     // Cropper
     implementation ("com.github.yalantis:ucrop:2.2.8")
 
