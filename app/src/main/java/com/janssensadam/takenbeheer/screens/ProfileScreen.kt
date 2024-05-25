@@ -48,15 +48,21 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
+import androidx.navigation.NavController
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.uploadProfileImage
+import com.janssensadam.takenbeheer.models.LoginViewModel
 import com.yalantis.ucrop.UCrop
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun ProfileScreen(username: String) {
+fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) {
+
+    val username = loginViewModel.username ?: ""
+    val password = loginViewModel.password ?: ""
+
     var profileImage by remember { mutableStateOf<String?>(null) }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var showDialog by remember { mutableStateOf(false) }
@@ -194,7 +200,9 @@ fun ProfileScreen(username: String) {
 
             // Button to show completed tasks
             Button(
-                onClick = { /* TODO: Show completed tasks */ },
+                onClick = {
+                    navController.navigate("overzicht/$username/$password")
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
