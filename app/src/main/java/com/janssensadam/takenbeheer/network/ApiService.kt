@@ -44,6 +44,9 @@ interface ApiService {
     @POST("getTasksTakenoverzicht.php")
     fun getTasks(): Call<TasksResponse>
 
+    @POST("getFinishedTasks.php")
+    fun getFinishedTasks(): Call<TasksResponse>
+
     @POST( "createTask.php")
     fun addTask(@Body request: AddTaskRequest): Call<ResponseBody>
     @GET("getpfp.php")
