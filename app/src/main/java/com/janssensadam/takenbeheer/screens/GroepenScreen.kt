@@ -1,16 +1,23 @@
 package com.janssensadam.takenbeheer.screens
 
+import android.graphics.BitmapFactory
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
@@ -31,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +51,7 @@ import com.janssensadam.takenbeheer.network.GroupsResponse
 import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.createGroup
+import com.janssensadam.takenbeheer.network.fetchProfileImage
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -50,6 +61,8 @@ import retrofit2.Response
 fun GroepenScreen(username: String, password: String) {
     var showDialog by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
+    var profileImage by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         Log.d("GroepenScreen", "Fetching groups for user: $username")
@@ -57,19 +70,71 @@ fun GroepenScreen(username: String, password: String) {
             Log.d("GroepenScreen", "Fetched groups: $fetchedGroups")
             groups = fetchedGroups
         }
+        fetchProfileImage(context, username,
+            onSuccess = { image ->
+                profileImage = image
+            },
+            onFailure = { error ->
+                Log.e("GroepenScreen", "Failed to fetch profile image: $error")
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        "Je groepen",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp
-                        )
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Text(
+                                "Je groepen",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp
+                                )
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .padding(end = 16.dp) // Padding toegevoegd aan de profielfoto en naam
+                        ) {
+                            if (profileImage != null) {
+                                val imageBytes = android.util.Base64.decode(profileImage, android.util.Base64.DEFAULT)
+                                val bitmap = try {
+                                    BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+                                } catch (e: Exception) {
+                                    Log.e("GroepenScreen", "Error decoding profile image", e)
+                                    null
+                                }
+                                bitmap?.let {
+                                    Image(
+                                        bitmap = it.asImageBitmap(),
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Gray)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = username,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                ),
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
                 }
             )
         },

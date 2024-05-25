@@ -1,13 +1,20 @@
 package com.janssensadam.takenbeheer.screens
 
+import android.graphics.BitmapFactory
+import android.util.Log
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -30,7 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +50,7 @@ import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.Task
 import com.janssensadam.takenbeheer.network.TasksResponse
+import com.janssensadam.takenbeheer.network.fetchProfileImage
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -50,6 +61,8 @@ fun TakenScreen(username: String, password: String) {
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
     var showDialog by remember { mutableStateOf(false) }
+    var profileImage by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         fetchTasks { fetchedTasks ->
@@ -58,18 +71,28 @@ fun TakenScreen(username: String, password: String) {
         fetchGroups(username, password) { fetchedGroups ->
             groups = fetchedGroups
         }
+        fetchProfileImage(context, username,
+            onSuccess = { image ->
+                profileImage = image
+            },
+            onFailure = { error ->
+                Log.e("TakenScreen", "Failed to fetch profile image: $error")
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             CenteredTopAppBar(
+                username = username,
+                profileImage = profileImage,
                 title = {
                     Text(
                         "Uw taken",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
-                        ),
+                        )
                     )
                 }
             )
@@ -107,17 +130,63 @@ fun TakenScreen(username: String, password: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CenteredTopAppBar(
+    username: String,
+    profileImage: String?,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
 ) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        TopAppBar(
-            title = title,
-            colors = colors,
-            modifier = Modifier.align(Alignment.Center)
-        )
-    }
+    TopAppBar(
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                ) {
+                    title()
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(end = 16.dp) // Padding toegevoegd aan de profielfoto en naam
+                ) {
+                    if (profileImage != null) {
+                        val imageBytes = android.util.Base64.decode(profileImage, android.util.Base64.DEFAULT)
+                        val bitmap = try {
+                            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+                        } catch (e: Exception) {
+                            Log.e("TakenScreen", "Error decoding profile image", e)
+                            null
+                        }
+                        bitmap?.let {
+                            Image(
+                                bitmap = it.asImageBitmap(),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Gray)
+                            )
+                        }
+                    }
+                    Text(
+                        text = username,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        ),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        },
+        colors = colors,
+        modifier = modifier
+    )
 }
 
 @Composable
