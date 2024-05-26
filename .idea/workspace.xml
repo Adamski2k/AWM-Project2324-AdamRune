@@ -17,28 +17,20 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2f60f0aa-8e80-4fe6-980b-8d917a14774b" name="Changes" comment="">
-<<<<<<< HEAD
       <change afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/models/performLogin.kt" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/network/ApiService.kt" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/network/RetrofitClient.kt" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/screens/LoginScreen.kt" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/app/src/main/res/xml/network_security_config.xml" afterDir="false" />
-=======
->>>>>>> parent of d7b14d1 (Imports opgeschoned & Gallerij werkt nu!)
       <change beforePath="$PROJECT_DIR$/.gradle/8.2/checksums/checksums.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.2/checksums/checksums.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.2/fileHashes/fileHashes.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.2/fileHashes/fileHashes.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-<<<<<<< HEAD
       <change beforePath="$PROJECT_DIR$/app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/app/build.gradle.kts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/AndroidManifest.xml" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/AndroidManifest.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/MainActivity.kt" afterDir="false" />
-=======
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/MainActivity.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/screens/ProfileScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/janssensadam/takenbeheer/screens/ProfileScreen.kt" afterDir="false" />
->>>>>>> parent of d7b14d1 (Imports opgeschoned & Gallerij werkt nu!)
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
