@@ -1,38 +1,21 @@
 package com.janssensadam.takenbeheer.screens
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,10 +27,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.navigation.NavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
+import com.janssensadam.takenbeheer.models.LoginViewModel
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.uploadProfileImage
 import com.yalantis.ucrop.UCrop
@@ -56,7 +41,11 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun ProfileScreen(username: String) {
+fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) {
+
+    val username = loginViewModel.username ?: ""
+    val password = loginViewModel.password ?: ""
+
     var profileImage by remember { mutableStateOf<String?>(null) }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var showDialog by remember { mutableStateOf(false) }
@@ -114,12 +103,21 @@ fun ProfileScreen(username: String) {
     }
 
     val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
-    val storagePermissionsState = rememberMultiplePermissionsState(
-        listOf(
-            android.Manifest.permission.READ_EXTERNAL_STORAGE,
-            android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+
+    val storagePermissionsState = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        rememberMultiplePermissionsState(
+            listOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            )
         )
-    )
+    } else {
+        rememberMultiplePermissionsState(
+            listOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            )
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -194,7 +192,9 @@ fun ProfileScreen(username: String) {
 
             // Button to show completed tasks
             Button(
-                onClick = { /* TODO: Show completed tasks */ },
+                onClick = {
+                    navController.navigate("overzicht/$username/$password")
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -226,7 +226,7 @@ fun ProfileScreen(username: String) {
                     Button(
                         onClick = {
                             showDialog = false
-                            if (storagePermissionsState.allPermissionsGranted) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || storagePermissionsState.allPermissionsGranted) {
                                 imagePickerLauncher.launch("image/*")
                             } else {
                                 storagePermissionsState.launchMultiplePermissionRequest()
