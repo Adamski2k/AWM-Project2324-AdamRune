@@ -119,7 +119,7 @@ fun TakenBeheerApp(loginViewModel: LoginViewModel) {
                         )
                     ) { backStackEntry ->
                         val username = backStackEntry.arguments?.getString("username") ?: ""
-                        ProfileScreen(navController, loginViewModel)
+                        ProfileScreen(username)
                     }
                 }
             }
@@ -132,6 +132,7 @@ fun BottomNavigationBar(navController: NavHostController, loginViewModel: LoginV
     val items = listOf(
         NavigatieItem("groepen", "Groepen", Icons.Outlined.Groups),
         NavigatieItem("taken", "Taken", Icons.Outlined.Task),
+        NavigatieItem("overzicht", "Overzicht", Icons.Filled.Dashboard),
         NavigatieItem("profile", "Profiel", Icons.Outlined.AccountCircle)
     )
 

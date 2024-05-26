@@ -42,7 +42,6 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) {
-
     val username = loginViewModel.username ?: ""
     val password = loginViewModel.password ?: ""
 
