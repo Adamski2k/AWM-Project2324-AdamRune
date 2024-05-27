@@ -117,8 +117,7 @@ fun TakenBeheerApp(loginViewModel: LoginViewModel) {
                         arguments = listOf(
                             navArgument("username") { type = NavType.StringType }
                         )
-                    ) { backStackEntry ->
-                        val username = backStackEntry.arguments?.getString("username") ?: ""
+                    ) {
                         ProfileScreen(navController, loginViewModel)
                     }
                 }

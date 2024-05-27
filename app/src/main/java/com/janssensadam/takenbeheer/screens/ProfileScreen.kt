@@ -2,7 +2,6 @@ package com.janssensadam.takenbeheer.screens
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -27,12 +26,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
 import com.janssensadam.takenbeheer.models.LoginViewModel
+import com.janssensadam.takenbeheer.models.ProfileViewModel
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.uploadProfileImage
 import com.yalantis.ucrop.UCrop
@@ -42,20 +43,20 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) {
-
     val username = loginViewModel.username ?: ""
     val password = loginViewModel.password ?: ""
-
-    var profileImage by remember { mutableStateOf<String?>(null) }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
-    var showDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
+    val profileViewModel: ProfileViewModel = viewModel()
+    val profileImage by profileViewModel::profileImage
+
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var showDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(username) {
-        fetchProfileImage(context, username,
-            onSuccess = { image ->
-                profileImage = image
-            },
+        fetchProfileImage(username, onSuccess = { image ->
+            profileViewModel.updateProfileImage(image)
+        },
             onFailure = { error ->
                 Log.e("ProfileScreen", "Failed to fetch profile image: $error")
             }
@@ -68,8 +69,8 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
             resultUri?.let { uri ->
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     val selectedImage = BitmapFactory.decodeStream(inputStream)
-                    uploadCroppedImage(selectedImage, username, context) { newProfileImage ->
-                        profileImage = newProfileImage // Update de profielfoto direct na het uploaden
+                    uploadCroppedImage(selectedImage, username) { newProfileImage ->
+                        profileViewModel.updateProfileImage(newProfileImage) // Update profile image directly after uploading
                     }
                 }
             }
@@ -102,7 +103,7 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
         }
     }
 
-    val cameraPermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
+    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
 
     val storagePermissionsState = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         rememberMultiplePermissionsState(
@@ -157,9 +158,9 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
                     null
                 }
 
-                bitmap?.let {
+                bitmap?.let { bmp ->
                     Image(
-                        bitmap = it.asImageBitmap(),
+                        bitmap = bmp.asImageBitmap(),
                         contentDescription = null,
                         modifier = Modifier
                             .size(120.dp)
@@ -258,16 +259,15 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
     }
 }
 
-fun uploadCroppedImage(bitmap: Bitmap, username: String, context: Context, onSuccess: (String) -> Unit) {
+fun uploadCroppedImage(bitmap: Bitmap, username: String, onSuccess: (String) -> Unit) {
     val outputStream = ByteArrayOutputStream()
     bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
     val byteArray = outputStream.toByteArray()
     val base64String = android.util.Base64.encodeToString(byteArray, android.util.Base64.DEFAULT)
 
-    uploadProfileImage(context, username, base64String,
-        onSuccess = {
-            onSuccess(base64String) // Roep de callback aan met de nieuwe profielfoto
-        },
+    uploadProfileImage(username, base64String, onSuccess = {
+        onSuccess(base64String) // Roep de callback aan met de nieuwe profielfoto
+    },
         onFailure = { error ->
             Log.e("ProfileScreen", "Failed to upload profile image: $error")
         }

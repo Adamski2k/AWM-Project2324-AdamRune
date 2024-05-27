@@ -57,7 +57,7 @@ fun OverzichtScreen(username: String, password: String) {
     var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
     var profileImage by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
+    LocalContext.current
 
     LaunchedEffect(Unit) {
         fetchFinishedTasks { fetchedTasks ->
@@ -66,10 +66,9 @@ fun OverzichtScreen(username: String, password: String) {
         fetchGroups(username, password) { fetchedGroups ->
             groups = fetchedGroups
         }
-        fetchProfileImage(context, username,
-            onSuccess = { image ->
-                profileImage = image
-            },
+        fetchProfileImage(username, onSuccess = { image ->
+            profileImage = image
+        },
             onFailure = { error ->
                 Log.e("OverzichtScreen", "Failed to fetch profile image: $error")
             }

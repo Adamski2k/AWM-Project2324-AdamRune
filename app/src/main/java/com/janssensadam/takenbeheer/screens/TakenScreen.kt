@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +57,8 @@ import com.janssensadam.takenbeheer.network.Task
 import com.janssensadam.takenbeheer.network.TasksResponse
 import com.janssensadam.takenbeheer.network.UpdateTaskStatusRequest
 import com.janssensadam.takenbeheer.network.fetchProfileImage
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.janssensadam.takenbeheer.models.TakenViewModel
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
@@ -64,23 +67,25 @@ import retrofit2.Response
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TakenScreen(username: String, password: String) {
-    var tasks by remember { mutableStateOf<List<Task>>(emptyList()) }
+    LocalContext.current
+    val takenViewModel: TakenViewModel = viewModel()
+
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
     var showDialog by remember { mutableStateOf(false) }
     var profileImage by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
+
+    val tasks = takenViewModel.tasks
 
     LaunchedEffect(Unit) {
         fetchTasks { fetchedTasks ->
-            tasks = fetchedTasks
+            takenViewModel.updateTasks(fetchedTasks)
         }
         fetchGroups(username, password) { fetchedGroups ->
             groups = fetchedGroups
         }
-        fetchProfileImage(context, username,
-            onSuccess = { image ->
-                profileImage = image
-            },
+        fetchProfileImage(username, onSuccess = { image ->
+            profileImage = image
+        },
             onFailure = { error ->
                 Log.e("TakenScreen", "Failed to fetch profile image: $error")
             }
@@ -119,7 +124,7 @@ fun TakenScreen(username: String, password: String) {
                     updateTaskStatus(task.task_id, newStatus) { success ->
                         if (success) {
                             fetchTasks { fetchedTasks ->
-                                tasks = fetchedTasks
+                                takenViewModel.updateTasks(fetchedTasks)
                             }
                         }
                     }
@@ -133,7 +138,7 @@ fun TakenScreen(username: String, password: String) {
                 onDismiss = { showDialog = false },
                 onTaskAdded = {
                     fetchTasks { fetchedTasks ->
-                        tasks = fetchedTasks
+                        takenViewModel.updateTasks(fetchedTasks)
                     }
                 }
             )
@@ -322,7 +327,7 @@ fun StatusChangeDialog(
 ) {
     val statusOptions = listOf("To Do", "Doing", "Done")
     val statusIds = listOf(1, 2, 3)
-    var selectedStatus by remember { mutableStateOf(task.status_id) }
+    var selectedStatus by remember { mutableIntStateOf(task.status_id) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

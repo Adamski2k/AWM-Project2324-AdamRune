@@ -92,7 +92,6 @@ fun AddTaskDialog(
                 Button(onClick = {
                     selectedGroup?.let { group ->
                         addTask(
-                            context,
                             group.groep_id,
                             taskName,
                             onSuccess = {

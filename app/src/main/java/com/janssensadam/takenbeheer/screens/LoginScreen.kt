@@ -39,7 +39,7 @@ fun GlideImage(
     imageUrl: String,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    LocalContext.current
     AndroidView(
         factory = { context ->
             ImageView(context).apply {
@@ -57,7 +57,6 @@ fun LoginScreen(onLoginSuccess: (String, String) -> Unit) {
     var username by remember { mutableStateOf("Adam") }
     var password by remember { mutableStateOf("Adam") }
     var isPasswordVisible by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
