@@ -1,6 +1,7 @@
 package com.janssensadam.takenbeheer.screens
 
 import android.graphics.BitmapFactory
+import android.util.Base64
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,10 +60,24 @@ import com.janssensadam.takenbeheer.network.UpdateTaskStatusRequest
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.janssensadam.takenbeheer.models.TakenViewModel
+import com.janssensadam.takenbeheer.ui.theme.BodyLarge18
+import com.janssensadam.takenbeheer.ui.theme.BodyLargeBold20
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+
+// Status Colors
+val ToDoColor = Color.Red
+val DoingColor = Color.Yellow
+
+fun getStatusColor(status: String): Color {
+    return when (status) {
+        "doing" -> DoingColor
+        "to do" -> ToDoColor
+        else -> Color.Black // Default color for when the status is UNKNOWN.
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,7 +202,7 @@ fun CenteredTopAppBar(
                         .padding(end = 16.dp) // Padding toegevoegd aan de profielfoto en naam
                 ) {
                     if (profileImage != null) {
-                        val imageBytes = android.util.Base64.decode(profileImage, android.util.Base64.DEFAULT)
+                        val imageBytes = Base64.decode(profileImage, Base64.DEFAULT)
                         val bitmap = try {
                             BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
                         } catch (e: Exception) {
@@ -225,6 +240,8 @@ fun CenteredTopAppBar(
 fun TaskItem(task: Task, onStatusChange: (Task, Int) -> Unit) {
     val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
 
+    val statusColor = getStatusColor(task.status)
+
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
@@ -242,28 +259,19 @@ fun TaskItem(task: Task, onStatusChange: (Task, Int) -> Unit) {
         ) {
             Text(
                 text = "${task.taskname}",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                )
+                style = BodyLargeBold20.copy(color = statusColor)
             )
             Text(
                 text = "Gemaakt op ${task.datetime}.",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
-                )
+                style = BodyLarge18
             )
             Text(
                 text = "Status: ${task.status}",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
-                )
+                style = BodyLarge18
             )
             Text(
                 text = "Deze taak behoort tot ${task.group_name}.",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
-                )
+                style = BodyLarge18
             )
         }
     }

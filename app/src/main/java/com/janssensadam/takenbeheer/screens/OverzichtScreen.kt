@@ -172,6 +172,8 @@ fun TaskItemOverzicht(task: Task) {
     val date = datetimeParts.getOrNull(0) ?: "Onbekende datum"
     val time = datetimeParts.getOrNull(1) ?: "Onbekende tijd"
 
+    val statusColor = if (task.status == "done") Color.Green else Color.Black
+
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
@@ -190,7 +192,8 @@ fun TaskItemOverzicht(task: Task) {
                 text = task.taskname,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+                    fontSize = 20.sp,
+                    color = statusColor
                 )
             )
             Text(
