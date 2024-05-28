@@ -71,8 +71,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 // Status Colors
-val ToDoColor = Color.Red
-val DoingColor = Color(0xFFFFA500)
+val ToDoColor = Color(0xFFc44949)
+val DoingColor = Color(0xFFCC8400)
 
 fun getStatusColor(status: String): Color {
     return when (status) {
@@ -267,7 +267,7 @@ fun TaskItem(task: Task, onStatusChange: (Task, Int) -> Unit) {
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF353535)
+            containerColor = Color(0xFF202A44)
         ),
         modifier = Modifier
             .fillMaxWidth()
