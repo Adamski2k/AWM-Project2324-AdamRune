@@ -50,6 +50,8 @@ import com.janssensadam.takenbeheer.network.fetchProfileImage
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,23 +168,24 @@ fun CenteredTopAppBarOverzicht(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskItemOverzicht(task: Task) {
     val datetimeParts = task.datetime.split(" ")
-    val date = datetimeParts.getOrNull(0) ?: "Onbekende datum"
-    val time = datetimeParts.getOrNull(1) ?: "Onbekende tijd"
+    val date = formatDate(datetimeParts.getOrNull(0) ?: "Onbekende datum")
+    val timeParts = datetimeParts.getOrNull(1)?.split(":") ?: listOf("Onbekende tijd")
+    val time = if (timeParts.size >= 2) "${timeParts[0]}u${timeParts[1]}" else "Onbekende tijd"
 
-    val statusColor = if (task.status == "done") Color.Green else Color.Black
+    val statusColor = if (task.status == "done") Color.Green else Color.White
 
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFBBDEFB)
+            containerColor = Color(0xFF353535)
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp),
-        elevation = CardDefaults.cardElevation(4.dp)
+            .padding(8.dp)
     ) {
         Column(
             modifier = Modifier
@@ -199,19 +202,22 @@ fun TaskItemOverzicht(task: Task) {
             Text(
                 text = "Gemaakt op $date om $time.",
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = Color.White
                 )
             )
             Text(
                 text = "Status: ${task.status}",
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = Color.White
                 )
             )
             Text(
                 text = "Deze taak behoort tot ${task.group_name}.",
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = Color.White
                 )
             )
         }

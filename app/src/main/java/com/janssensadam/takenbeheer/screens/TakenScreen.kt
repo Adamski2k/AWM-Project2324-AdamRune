@@ -5,6 +5,7 @@ import android.util.Base64
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,10 +67,12 @@ import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 // Status Colors
 val ToDoColor = Color.Red
-val DoingColor = Color.Yellow
+val DoingColor = Color(0xFFFFA500)
 
 fun getStatusColor(status: String): Color {
     return when (status) {
@@ -236,42 +239,60 @@ fun CenteredTopAppBar(
     )
 }
 
+// functie voor datums
+fun formatDate(dateString: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val formatter = SimpleDateFormat("dd MMMM yyyy", Locale("nl"))
+        val date = parser.parse(dateString)
+        if (date != null) formatter.format(date) else "Onbekende datum"
+    } catch (e: Exception) {
+        "Onbekende datum"
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskItem(task: Task, onStatusChange: (Task, Int) -> Unit) {
     val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
 
     val statusColor = getStatusColor(task.status)
 
+    // Splits de datetime in datum en tijd
+    val datetimeParts = task.datetime.split(" ")
+    val date = formatDate(datetimeParts.getOrNull(0) ?: "Onbekende datum")
+    val timeParts = datetimeParts.getOrNull(1)?.split(":") ?: listOf("Onbekende tijd")
+    val time = if (timeParts.size >= 2) "${timeParts[0]}u${timeParts[1]}" else "Onbekende tijd"
+
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFBBDEFB)
+            containerColor = Color(0xFF353535)
         ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .clickable { setShowDialog(true) },
-        elevation = CardDefaults.cardElevation(4.dp)
+            .clickable { setShowDialog(true) }
     ) {
         Column(
             modifier = Modifier
                 .padding(16.dp)
         ) {
             Text(
-                text = "${task.taskname}",
+                text = task.taskname,
                 style = BodyLargeBold20.copy(color = statusColor)
             )
             Text(
-                text = "Gemaakt op ${task.datetime}.",
-                style = BodyLarge18
+                text = "Gemaakt op $date om $time.",
+                style = BodyLarge18.copy(color = Color.White)
             )
             Text(
                 text = "Status: ${task.status}",
-                style = BodyLarge18
+                style = BodyLarge18.copy(color = Color.White)
             )
             Text(
                 text = "Deze taak behoort tot ${task.group_name}.",
-                style = BodyLarge18
+                style = BodyLarge18.copy(color = Color.White)
             )
         }
     }
