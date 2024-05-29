@@ -181,7 +181,7 @@ fun TaskItemOverzicht(task: Task) {
     Card(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF353535)
+            containerColor = Color(0xFF202A44)
         ),
         modifier = Modifier
             .fillMaxWidth()
