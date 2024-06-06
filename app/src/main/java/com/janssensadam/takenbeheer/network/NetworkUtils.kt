@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
+import org.json.JSONObject
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -92,7 +93,16 @@ fun addUserToGroup(context: Context, groepId: Int, username: String, onSuccess: 
     RetrofitClient.apiService.addUserToGroup(request).enqueue(object : Callback<ResponseBody> {
         override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
             if (response.isSuccessful) {
-                onSuccess()
+                val responseBody = response.body()?.string()
+                val jsonResponse = JSONObject(responseBody)
+                val status = jsonResponse.optString("status")
+                val error = jsonResponse.optString("error")
+
+                if (status == "ok") {
+                    onSuccess()
+                } else {
+                    onFailure(error)
+                }
             } else {
                 onFailure("Failed to add user to group: ${response.message()}")
             }

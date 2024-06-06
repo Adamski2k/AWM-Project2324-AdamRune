@@ -197,7 +197,7 @@ fun AddUserToGroupDialog(
                         },
                         onFailure = { errorMessage ->
                             Log.e("AddUserToGroupDialog", "Failed to add user to group: $errorMessage")
-                            Toast.makeText(context, "Fout bij toevoegen van gebruiker: $errorMessage", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
                         }
                     )
                 }
