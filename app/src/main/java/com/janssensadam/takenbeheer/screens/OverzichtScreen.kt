@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +17,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -28,6 +32,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +51,9 @@ import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.Task
 import com.janssensadam.takenbeheer.network.TasksResponse
+import com.janssensadam.takenbeheer.network.UpdateTaskStatusRequest
 import com.janssensadam.takenbeheer.network.fetchProfileImage
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -65,7 +72,7 @@ fun OverzichtScreen(username: String, password: String) {
         fetchFinishedTasks { fetchedTasks ->
             tasks = fetchedTasks
         }
-        fetchGroups(username, password) { fetchedGroups ->
+        fetchGroupsOverzicht(username, password) { fetchedGroups ->
             groups = fetchedGroups
         }
         fetchProfileImage(username, onSuccess = { image ->
@@ -100,7 +107,15 @@ fun OverzichtScreen(username: String, password: String) {
             modifier = Modifier.padding(innerPadding)
         ) {
             items(tasks) { task ->
-                TaskItemOverzicht(task = task)
+                TaskItemOverzicht(task = task) { task, newStatus ->
+                    updateTaskStatusOverzicht(task.task_id, newStatus) { success ->
+                        if (success) {
+                            fetchFinishedTasks { fetchedTasks ->
+                                tasks = fetchedTasks
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -170,9 +185,11 @@ fun CenteredTopAppBarOverzicht(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskItemOverzicht(task: Task) {
+fun TaskItemOverzicht(task: Task, onStatusChange: (Task, Int) -> Unit) {
+    val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
+
     val datetimeParts = task.datetime.split(" ")
-    val date = formatDate(datetimeParts.getOrNull(0) ?: "Onbekende datum")
+    val date = formatDateOverzicht(datetimeParts.getOrNull(0) ?: "Onbekende datum")
     val timeParts = datetimeParts.getOrNull(1)?.split(":") ?: listOf("Onbekende tijd")
     val time = if (timeParts.size >= 2) "${timeParts[0]}u${timeParts[1]}" else "Onbekende tijd"
 
@@ -186,6 +203,7 @@ fun TaskItemOverzicht(task: Task) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
+            .clickable { setShowDialog(true) }
     ) {
         Column(
             modifier = Modifier
@@ -222,6 +240,16 @@ fun TaskItemOverzicht(task: Task) {
             )
         }
     }
+
+    if (showDialog) {
+        StatusChangeDialogOverzicht(
+            task = task,
+            onDismiss = { setShowDialog(false) },
+            onStatusChange = { newStatus ->
+                onStatusChange(task, newStatus)
+            }
+        )
+    }
 }
 
 private fun fetchFinishedTasks(onTasksFetched: (List<Task>) -> Unit) {
@@ -244,7 +272,7 @@ private fun fetchFinishedTasks(onTasksFetched: (List<Task>) -> Unit) {
     })
 }
 
-private fun fetchGroups(username: String, password: String, onGroupsFetched: (List<Group>) -> Unit) {
+private fun fetchGroupsOverzicht(username: String, password: String, onGroupsFetched: (List<Group>) -> Unit) {
     val apiService = RetrofitClient.apiService
     val call = apiService.getGroups(LoginRequest(username = username, password = password))
 
@@ -262,4 +290,79 @@ private fun fetchGroups(username: String, password: String, onGroupsFetched: (Li
             // Handle failure
         }
     })
+}
+
+private fun updateTaskStatusOverzicht(taskId: Int, statusId: Int, onResult: (Boolean) -> Unit) {
+    val request = UpdateTaskStatusRequest(taskId, statusId)
+    RetrofitClient.apiService.updateTaskStatus(request).enqueue(object : Callback<ResponseBody> {
+        override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+            onResult(response.isSuccessful)
+        }
+
+        override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+            onResult(false)
+        }
+    })
+}
+
+@Composable
+fun StatusChangeDialogOverzicht(
+    task: Task,
+    onDismiss: () -> Unit,
+    onStatusChange: (Int) -> Unit
+) {
+    val statusOptions = listOf("To Do", "Doing", "Done")
+    val statusIds = listOf(1, 2, 3)
+    var selectedStatus by remember { mutableIntStateOf(task.status_id) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                onStatusChange(selectedStatus)
+                onDismiss()
+            }) {
+                Text("Bevestigen")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Wijzig status van ${task.taskname}") },
+        text = {
+            Column {
+                statusOptions.forEachIndexed { index, status ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedStatus = statusIds[index]
+                            }
+                            .padding(8.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedStatus == statusIds[index],
+                            onClick = { selectedStatus = statusIds[index] }
+                        )
+                        Text(status, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    )
+}
+
+// Function for formatting date
+fun formatDateOverzicht(dateString: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val formatter = SimpleDateFormat("dd MMMM yyyy", Locale("nl"))
+        val date = parser.parse(dateString)
+        if (date != null) formatter.format(date) else "Onbekende datum"
+    } catch (e: Exception) {
+        "Onbekende datum"
+    }
 }
