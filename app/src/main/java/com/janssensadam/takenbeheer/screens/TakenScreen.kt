@@ -117,7 +117,7 @@ fun TakenScreen(username: String, password: String) {
                 profileImage = profileImage,
                 title = {
                     Text(
-                        "Uw taken",
+                        "Je taken",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp

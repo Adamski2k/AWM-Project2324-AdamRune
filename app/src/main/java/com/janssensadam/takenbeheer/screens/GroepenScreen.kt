@@ -39,6 +39,7 @@ import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.addUserToGroup
 import com.janssensadam.takenbeheer.network.createGroup
+import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.updateGroupName
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
@@ -56,20 +57,30 @@ fun GroepenScreen(username: String, password: String) {
     var selectedGroup by remember { mutableStateOf<Group?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showAddUserDialog by remember { mutableStateOf(false) }
+    var profileImage by remember { mutableStateOf<String?>(null) }
     val groups = groepenViewModel.groups
 
     LaunchedEffect(Unit) {
         fetchGroups(username, password) { fetchedGroups ->
             groepenViewModel.updateGroups(fetchedGroups)
         }
+        fetchProfileImage(username, onSuccess = { image ->
+            profileImage = image
+        },
+            onFailure = { error ->
+                Log.e("TakenScreen", "Failed to fetch profile image: $error")
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             CenteredTopAppBar(
+                username = username,
+                profileImage = profileImage,
                 title = {
                     Text(
-                        "Groepen",
+                        "Je groepen",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
