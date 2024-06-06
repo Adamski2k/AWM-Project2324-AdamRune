@@ -62,17 +62,27 @@ fun GroepenScreen(username: String, password: String) {
     var selectedGroup by remember { mutableStateOf<Group?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showAddUserDialog by remember { mutableStateOf(false) }
+    var profileImage by remember { mutableStateOf<String?>(null) }
     val groups = groepenViewModel.groups
 
     LaunchedEffect(Unit) {
         fetchGroups(username, password) { fetchedGroups ->
             groepenViewModel.updateGroups(fetchedGroups)
         }
+        fetchProfileImage(username, onSuccess = { image ->
+            profileImage = image
+        },
+            onFailure = { error ->
+                Log.e("OverzichtScreen", "Failed to fetch profile image: $error")
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             CenteredTopAppBar(
+                username = username,
+                profileImage = profileImage,
                 title = {
                     Text(
                         "Groepen",
@@ -202,7 +212,7 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit, o
         // Right swipe icon
         if (offsetX > 0) {
             Icon(
-                imageVector = Icons.Default.PersonAdd, // Gebruik een passend icoon
+                imageVector = Icons.Default.PersonAdd,
                 contentDescription = "Add User",
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -214,7 +224,7 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit, o
         // Left swipe icon
         if (offsetX < 0) {
             Icon(
-                imageVector = Icons.Default.Edit, // Gebruik een passend icoon
+                imageVector = Icons.Default.Edit,
                 contentDescription = "Edit Group",
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -271,7 +281,7 @@ fun AddGroupDialog(
                 if (groupName.isNotBlank()) {
                     createGroup(context, groupName, username,
                         onSuccess = {
-                            val newGroup = Group(name = groupName, groep_id = 0) // Adjust as necessary
+                            val newGroup = Group(name = groupName, groep_id = 0)
                             onGroupAdded(newGroup)
                             onDismiss()
                             Toast.makeText(context, "Groep succesvol toegevoegd", Toast.LENGTH_SHORT).show()
