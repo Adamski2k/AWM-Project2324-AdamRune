@@ -144,3 +144,17 @@ fun updateTaskGroup(taskId: Int, groupId: Int, onResult: (Boolean) -> Unit) {
         }
     })
 }
+
+fun deleteTask(taskId: Int, onResult: (Boolean) -> Unit) {
+    val request = DeleteTaskRequest(task_id = taskId)
+    RetrofitClient.apiService.deleteTask(request).enqueue(object : Callback<ResponseBody> {
+        override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+            onResult(response.isSuccessful)
+        }
+
+        override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+            onResult(false)
+        }
+    })
+}
+

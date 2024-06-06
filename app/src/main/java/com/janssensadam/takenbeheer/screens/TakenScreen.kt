@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -54,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +73,7 @@ import com.janssensadam.takenbeheer.network.UpdateTaskStatusRequest
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.janssensadam.takenbeheer.models.TakenViewModel
+import com.janssensadam.takenbeheer.network.deleteTask
 import com.janssensadam.takenbeheer.network.updateTaskGroup
 import com.janssensadam.takenbeheer.ui.theme.BodyLarge18
 import com.janssensadam.takenbeheer.ui.theme.BodyLargeBold20
@@ -162,6 +166,15 @@ fun TakenScreen(username: String, password: String) {
                     onSwipeRight = {
                         selectedTask = task
                         showAssignGroupDialog = true
+                    },
+                    onDelete = {
+                        deleteTask(task.task_id) { success ->
+                            if (success) {
+                                fetchTasks { fetchedTasks ->
+                                    takenViewModel.updateTasks(fetchedTasks)
+                                }
+                            }
+                        }
                     }
                 )
             }
@@ -303,9 +316,11 @@ fun formatDate(dateString: String): String {
         "Onbekende datum"
     }
 }
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
+fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit, onDelete: () -> Unit) {
     var offsetX by remember { mutableStateOf(0f) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val maxSwipePx = with(density) { 300.dp.toPx() }
 
@@ -331,11 +346,18 @@ fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                     offsetX = 0f
                 }
             )
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = {
+                        showDeleteDialog = true
+                    }
+                )
+            }
     ) {
         // Right swipe icon
         if (offsetX > 0) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = Icons.Default.PersonAdd, // Gebruik een passend icoon
                 contentDescription = "Assign Group",
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -347,7 +369,7 @@ fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
         // Left swipe icon
         if (offsetX < 0) {
             Icon(
-                imageVector = Icons.Default.Edit,
+                imageVector = Icons.Default.Edit, // Gebruik een passend icoon
                 contentDescription = "Change Status",
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -387,6 +409,14 @@ fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        DeleteTaskDialog(
+            task = task,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = onDelete
+        )
     }
 }
 
@@ -525,5 +555,31 @@ fun AssignGroupDialog(
                 }
             }
         }
+    )
+}
+
+@Composable
+fun DeleteTaskDialog(
+    task: Task,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                onConfirm()
+                onDismiss()
+            }) {
+                Text("Bevestigen")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Taak verwijderen") },
+        text = { Text("Weet je zeker dat je de taak '${task.taskname}' wilt verwijderen?") }
     )
 }
