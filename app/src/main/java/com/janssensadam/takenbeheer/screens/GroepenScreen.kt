@@ -2,6 +2,7 @@ package com.janssensadam.takenbeheer.screens
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -144,9 +145,11 @@ fun AddGroupDialog(
                             val newGroup = Group(name = groupName, groep_id = 0) // Adjust as necessary
                             onGroupAdded(newGroup)
                             onDismiss()
+                            Toast.makeText(context, "Groep succesvol toegevoegd", Toast.LENGTH_SHORT).show()
                         },
                         onFailure = { errorMessage ->
                             Log.e("AddGroupDialog", "Failed to create group: $errorMessage")
+                            Toast.makeText(context, "Fout bij toevoegen van groep: $errorMessage", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }
@@ -172,26 +175,6 @@ fun AddGroupDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CenteredTopAppBar(
-    title: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
-) {
-    TopAppBar(
-        title = {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                title()
-            }
-        },
-        colors = colors,
-        modifier = modifier
-    )
-}
 @Composable
 fun AddUserToGroupDialog(
     group: Group,
@@ -210,9 +193,11 @@ fun AddUserToGroupDialog(
                         onSuccess = {
                             onUserAdded(username)
                             onDismiss()
+                            Toast.makeText(context, "Gebruiker succesvol toegevoegd", Toast.LENGTH_SHORT).show()
                         },
                         onFailure = { errorMessage ->
                             Log.e("AddUserToGroupDialog", "Failed to add user to group: $errorMessage")
+                            Toast.makeText(context, "Fout bij toevoegen van gebruiker: $errorMessage", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }
@@ -256,4 +241,25 @@ private fun fetchGroups(username: String, password: String, onGroupsFetched: (Li
             // Handle failure
         }
     })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CenteredTopAppBar(
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
+) {
+    TopAppBar(
+        title = {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                title()
+            }
+        },
+        colors = colors,
+        modifier = modifier
+    )
 }
