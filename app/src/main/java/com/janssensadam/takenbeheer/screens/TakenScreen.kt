@@ -7,12 +7,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,7 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.janssensadam.takenbeheer.network.Group
@@ -61,6 +67,7 @@ import com.janssensadam.takenbeheer.network.UpdateTaskStatusRequest
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.janssensadam.takenbeheer.models.TakenViewModel
+import com.janssensadam.takenbeheer.network.updateTaskGroup
 import com.janssensadam.takenbeheer.ui.theme.BodyLarge18
 import com.janssensadam.takenbeheer.ui.theme.BodyLargeBold20
 import okhttp3.ResponseBody
@@ -69,6 +76,7 @@ import retrofit2.Callback
 import retrofit2.Response
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 // Status Colors
 val ToDoColor = Color(0xFFc44949)
@@ -91,6 +99,9 @@ fun TakenScreen(username: String, password: String) {
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
     var showDialog by remember { mutableStateOf(false) }
     var profileImage by remember { mutableStateOf<String?>(null) }
+    var selectedTask by remember { mutableStateOf<Task?>(null) }
+    var showStatusDialog by remember { mutableStateOf(false) }
+    var showAssignGroupDialog by remember { mutableStateOf(false) }
 
     val tasks = takenViewModel.tasks
 
@@ -138,15 +149,17 @@ fun TakenScreen(username: String, password: String) {
             modifier = Modifier.padding(innerPadding)
         ) {
             items(tasks) { task ->
-                TaskItem(task = task) { task, newStatus ->
-                    updateTaskStatus(task.task_id, newStatus) { success ->
-                        if (success) {
-                            fetchTasks { fetchedTasks ->
-                                takenViewModel.updateTasks(fetchedTasks)
-                            }
-                        }
+                TaskItem(
+                    task = task,
+                    onSwipeLeft = {
+                        selectedTask = task
+                        showStatusDialog = true
+                    },
+                    onSwipeRight = {
+                        selectedTask = task
+                        showAssignGroupDialog = true
                     }
-                }
+                )
             }
         }
 
@@ -157,6 +170,42 @@ fun TakenScreen(username: String, password: String) {
                 onTaskAdded = {
                     fetchTasks { fetchedTasks ->
                         takenViewModel.updateTasks(fetchedTasks)
+                    }
+                }
+            )
+        }
+
+        if (showStatusDialog && selectedTask != null) {
+            StatusChangeDialog(
+                task = selectedTask!!,
+                onDismiss = { showStatusDialog = false },
+                onStatusChange = { newStatus ->
+                    updateTaskStatus(selectedTask!!.task_id, newStatus) { success ->
+                        if (success) {
+                            fetchTasks { fetchedTasks ->
+                                takenViewModel.updateTasks(fetchedTasks)
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        if (showAssignGroupDialog && selectedTask != null) {
+            AssignGroupDialog(
+                task = selectedTask!!,
+                groups = groups,
+                onDismiss = { showAssignGroupDialog = false },
+                onGroupAssigned = { groupName ->
+                    val group = groups.find { it.name == groupName }
+                    if (group != null) {
+                        updateTaskGroup(selectedTask!!.task_id, group.groep_id) { success ->
+                            if (success) {
+                                fetchTasks { fetchedTasks ->
+                                    takenViewModel.updateTasks(fetchedTasks)
+                                }
+                            }
+                        }
                     }
                 }
             )
@@ -253,58 +302,64 @@ fun formatDate(dateString: String): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskItem(task: Task, onStatusChange: (Task, Int) -> Unit) {
-    val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
+fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
+    var offsetX by remember { mutableStateOf(0f) }
+    val density = LocalDensity.current
+    val maxSwipePx = with(density) { 300.dp.toPx() }
 
-    val statusColor = getStatusColor(task.status)
-
-    // Splits de datetime in datum en tijd
-    val datetimeParts = task.datetime.split(" ")
-    val date = formatDate(datetimeParts.getOrNull(0) ?: "Onbekende datum")
-    val timeParts = datetimeParts.getOrNull(1)?.split(":") ?: listOf("Onbekende tijd")
-    val time = if (timeParts.size >= 2) "${timeParts[0]}u${timeParts[1]}" else "Onbekende tijd"
-
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF202A44)
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .clickable { setShowDialog(true) }
+            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .draggable(
+                orientation = Orientation.Horizontal,
+                state = rememberDraggableState { delta ->
+                    offsetX += delta
+                },
+                onDragStopped = {
+                    when {
+                        offsetX > maxSwipePx / 2 -> {
+                            onSwipeRight()
+                        }
+                        offsetX < -maxSwipePx / 2 -> {
+                            onSwipeLeft()
+                        }
+                    }
+                    offsetX = 0f
+                }
+            )
+            .background(MaterialTheme.colorScheme.surface)
     ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
+        Card(
+            shape = RoundedCornerShape(8.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFF202A44)
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(4.dp)
         ) {
-            Text(
-                text = task.taskname,
-                style = BodyLargeBold20.copy(color = statusColor)
-            )
-            Text(
-                text = "Gemaakt op $date om $time.",
-                style = BodyLarge18.copy(color = Color.White)
-            )
-            Text(
-                text = "Status: ${task.status}",
-                style = BodyLarge18.copy(color = Color.White)
-            )
-            Text(
-                text = "Deze taak behoort tot ${task.group_name}.",
-                style = BodyLarge18.copy(color = Color.White)
-            )
-        }
-    }
-
-    if (showDialog) {
-        StatusChangeDialog(
-            task = task,
-            onDismiss = { setShowDialog(false) },
-            onStatusChange = { newStatus ->
-                onStatusChange(task, newStatus)
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = task.taskname,
+                    style = BodyLargeBold20.copy(color = getStatusColor(task.status))
+                )
+                Text(
+                    text = "Gemaakt op ${formatDate(task.datetime)}.",
+                    style = BodyLarge18.copy(color = Color.White)
+                )
+                Text(
+                    text = "Status: ${task.status}",
+                    style = BodyLarge18.copy(color = Color.White)
+                )
+                Text(
+                    text = "Deze taak behoort tot ${task.group_name}.",
+                    style = BodyLarge18.copy(color = Color.White)
+                )
             }
-        )
+        }
     }
 }
 
@@ -391,6 +446,54 @@ fun StatusChangeDialog(
                             onClick = { selectedStatus = statusIds[index] }
                         )
                         Text(status, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    )
+}
+@Composable
+fun AssignGroupDialog(
+    task: Task,
+    groups: List<Group>,
+    onDismiss: () -> Unit,
+    onGroupAssigned: (String) -> Unit
+) {
+    var selectedGroupName by remember { mutableStateOf(task.group_name) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                onGroupAssigned(selectedGroupName)
+                onDismiss()
+            }) {
+                Text("Bevestigen")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Taak toewijzen aan groep") },
+        text = {
+            Column {
+                groups.forEach { group ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedGroupName = group.name
+                            }
+                            .padding(8.dp)
+                    ) {
+                        RadioButton(
+                            selected = selectedGroupName == group.name,
+                            onClick = { selectedGroupName = group.name }
+                        )
+                        Text(group.name, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }

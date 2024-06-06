@@ -131,3 +131,16 @@ fun updateGroupName(context: Context, groepId: Int, groupName: String, onSuccess
         }
     })
 }
+
+fun updateTaskGroup(taskId: Int, groupId: Int, onResult: (Boolean) -> Unit) {
+    val request = UpdateTaskGroupRequest(task_id = taskId, groep_id = groupId)
+    RetrofitClient.apiService.updateTaskGroup(request).enqueue(object : Callback<ResponseBody> {
+        override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+            onResult(response.isSuccessful)
+        }
+
+        override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+            onResult(false)
+        }
+    })
+}
