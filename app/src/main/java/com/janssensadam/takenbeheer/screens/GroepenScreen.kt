@@ -1,12 +1,8 @@
 package com.janssensadam.takenbeheer.screens
 
-import android.content.Context
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -15,14 +11,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.FractionalThreshold
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.rememberSwipeableState
-import androidx.compose.material.swipeable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,8 +38,6 @@ import com.janssensadam.takenbeheer.network.createGroup
 import com.janssensadam.takenbeheer.network.deleteGroup
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.updateGroupName
-import kotlinx.coroutines.launch
-import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -171,7 +161,6 @@ fun GroepenScreen(username: String, password: String) {
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit, onDelete: () -> Unit) {
     var offsetX by remember { mutableStateOf(0f) }
@@ -429,27 +418,6 @@ private fun fetchGroups(username: String, password: String, onGroupsFetched: (Li
             // Handle failure
         }
     })
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CenteredTopAppBar(
-    title: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
-) {
-    TopAppBar(
-        title = {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                title()
-            }
-        },
-        colors = colors,
-        modifier = modifier
-    )
 }
 
 @Composable
