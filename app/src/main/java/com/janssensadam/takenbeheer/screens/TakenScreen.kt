@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,9 +49,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +79,7 @@ import retrofit2.Callback
 import retrofit2.Response
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Status Colors
@@ -299,8 +303,6 @@ fun formatDate(dateString: String): String {
         "Onbekende datum"
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
     var offsetX by remember { mutableStateOf(0f) }
@@ -311,7 +313,7 @@ fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .background(MaterialTheme.colorScheme.surface)
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
@@ -329,14 +331,39 @@ fun TaskItem(task: Task, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                     offsetX = 0f
                 }
             )
-            .background(MaterialTheme.colorScheme.surface)
     ) {
+        // Right swipe icon
+        if (offsetX > 0) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Assign Group",
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 16.dp)
+                    .graphicsLayer(alpha = minOf(1f, offsetX / maxSwipePx))
+            )
+        }
+
+        // Left swipe icon
+        if (offsetX < 0) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Change Status",
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp)
+                    .graphicsLayer(alpha = minOf(1f, -offsetX / maxSwipePx))
+            )
+        }
+
         Card(
             shape = RoundedCornerShape(8.dp),
             colors = CardDefaults.cardColors(
                 containerColor = Color(0xFF202A44)
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.roundToInt(), 0) },
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Column(
