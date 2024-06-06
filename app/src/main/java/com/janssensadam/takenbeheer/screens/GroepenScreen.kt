@@ -19,12 +19,15 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.FractionalThreshold
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.rememberSwipeableState
 import androidx.compose.material.swipeable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -163,6 +166,7 @@ fun GroepenScreen(username: String, password: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
     var offsetX by remember { mutableStateOf(0f) }
@@ -173,7 +177,7 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .background(MaterialTheme.colorScheme.surface)
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
@@ -191,14 +195,39 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                     offsetX = 0f
                 }
             )
-            .background(MaterialTheme.colorScheme.surface)
     ) {
+        // Right swipe icon
+        if (offsetX > 0) {
+            Icon(
+                imageVector = Icons.Default.PersonAdd,
+                contentDescription = "Add User",
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 16.dp)
+                    .graphicsLayer(alpha = minOf(1f, offsetX / maxSwipePx))
+            )
+        }
+
+        // Left swipe icon
+        if (offsetX < 0) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Edit Group",
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp)
+                    .graphicsLayer(alpha = minOf(1f, -offsetX / maxSwipePx))
+            )
+        }
+
         Card(
             shape = RoundedCornerShape(8.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.roundToInt(), 0) },
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Column(
