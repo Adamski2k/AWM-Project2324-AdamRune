@@ -23,6 +23,7 @@ import com.janssensadam.takenbeheer.network.Group
 import com.janssensadam.takenbeheer.network.GroupsResponse
 import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
+import com.janssensadam.takenbeheer.network.addUserToGroup
 import com.janssensadam.takenbeheer.network.createGroup
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -35,6 +36,7 @@ fun GroepenScreen(username: String, password: String) {
     val groepenViewModel: GroepenViewModel = viewModel()
 
     var showDialog by remember { mutableStateOf(false) }
+    var selectedGroup by remember { mutableStateOf<Group?>(null) }
     val groups = groepenViewModel.groups
 
     LaunchedEffect(Unit) {
@@ -44,69 +46,80 @@ fun GroepenScreen(username: String, password: String) {
     }
 
     Scaffold(
-            topBar = {
-                CenteredTopAppBar(
-                        title = {
-                            Text(
-                                    "Groepen",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 24.sp
-                                    )
-                            )
-                        }
-                )
-            },
-            floatingActionButton = {
-                FloatingActionButton(onClick = { showDialog = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
+        topBar = {
+            CenteredTopAppBar(
+                title = {
+                    Text(
+                        "Groepen",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp
+                        )
+                    )
                 }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
             }
+        }
     ) { innerPadding ->
         LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(innerPadding)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(innerPadding)
         ) {
             items(groups) { group ->
-                GroupItem(group = group)
+                GroupItem(group = group, onClick = {
+                    selectedGroup = group
+                })
             }
         }
 
         if (showDialog) {
             AddGroupDialog(
-                    username = username,
-                    onDismiss = { showDialog = false },
-                    onGroupAdded = { newGroup ->
-                        groepenViewModel.addGroup(newGroup)
-                    }
+                username = username,
+                onDismiss = { showDialog = false },
+                onGroupAdded = { newGroup ->
+                    groepenViewModel.addGroup(newGroup)
+                }
+            )
+        }
+
+        selectedGroup?.let { group ->
+            AddUserToGroupDialog(
+                group = group,
+                onDismiss = { selectedGroup = null },
+                onUserAdded = { username ->
+                    groepenViewModel.updateGroups(groups) // Update groups as necessary
+                }
             )
         }
     }
 }
 
 @Composable
-fun GroupItem(group: Group) {
+fun GroupItem(group: Group, onClick: () -> Unit) {
     Card(
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { /* Handle group click */ }
-                    .padding(8.dp),
-            elevation = CardDefaults.cardElevation(4.dp)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(8.dp),
+        elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(
-                modifier = Modifier
-                        .padding(16.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
             Text(
-                    text = group.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 20.sp
-                    )
+                text = group.name,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 20.sp
+                )
             )
         }
     }
@@ -114,48 +127,114 @@ fun GroupItem(group: Group) {
 
 @Composable
 fun AddGroupDialog(
-        username: String,
-        onDismiss: () -> Unit,
-        onGroupAdded: (Group) -> Unit
+    username: String,
+    onDismiss: () -> Unit,
+    onGroupAdded: (Group) -> Unit
 ) {
     var groupName by remember { mutableStateOf("") }
     val context = LocalContext.current
 
     AlertDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = {
-                Button(onClick = {
-                    if (groupName.isNotBlank()) {
-                        createGroup(context, groupName, username,
-                                onSuccess = {
-                                    val newGroup = Group(name = groupName, groep_id = 0) // Adjust as necessary
-                                    onGroupAdded(newGroup)
-                                    onDismiss()
-                                },
-                                onFailure = { errorMessage ->
-                                    Log.e("AddGroupDialog", "Failed to create group: $errorMessage")
-                                }
-                        )
-                    }
-                }) {
-                    Text("Bevestigen")
-                }
-            },
-            dismissButton = {
-                Button(onClick = onDismiss) {
-                    Text("Annuleren")
-                }
-            },
-            title = { Text("Nieuwe Groep Toevoegen") },
-            text = {
-                Column {
-                    TextField(
-                            value = groupName,
-                            onValueChange = { groupName = it },
-                            label = { Text("Groep Naam") }
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                if (groupName.isNotBlank()) {
+                    createGroup(context, groupName, username,
+                        onSuccess = {
+                            val newGroup = Group(name = groupName, groep_id = 0) // Adjust as necessary
+                            onGroupAdded(newGroup)
+                            onDismiss()
+                        },
+                        onFailure = { errorMessage ->
+                            Log.e("AddGroupDialog", "Failed to create group: $errorMessage")
+                        }
                     )
                 }
+            }) {
+                Text("Bevestigen")
             }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Nieuwe Groep Toevoegen") },
+        text = {
+            Column {
+                TextField(
+                    value = groupName,
+                    onValueChange = { groupName = it },
+                    label = { Text("Groep Naam") }
+                )
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CenteredTopAppBar(
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
+) {
+    TopAppBar(
+        title = {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                title()
+            }
+        },
+        colors = colors,
+        modifier = modifier
+    )
+}
+@Composable
+fun AddUserToGroupDialog(
+    group: Group,
+    onDismiss: () -> Unit,
+    onUserAdded: (String) -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+    val context = LocalContext.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                if (username.isNotBlank()) {
+                    addUserToGroup(context, group.groep_id, username,
+                        onSuccess = {
+                            onUserAdded(username)
+                            onDismiss()
+                        },
+                        onFailure = { errorMessage ->
+                            Log.e("AddUserToGroupDialog", "Failed to add user to group: $errorMessage")
+                        }
+                    )
+                }
+            }) {
+                Text("Bevestigen")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Gebruiker Toevoegen aan Groep") },
+        text = {
+            Column {
+                TextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Gebruikersnaam") }
+                )
+            }
+        }
     )
 }
 
@@ -177,25 +256,4 @@ private fun fetchGroups(username: String, password: String, onGroupsFetched: (Li
             // Handle failure
         }
     })
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CenteredTopAppBar(
-        title: @Composable () -> Unit,
-        modifier: Modifier = Modifier,
-        colors: TopAppBarColors = TopAppBarDefaults.centerAlignedTopAppBarColors()
-) {
-    TopAppBar(
-            title = {
-                Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                ) {
-                    title()
-                }
-            },
-            colors = colors,
-            modifier = modifier
-    )
 }

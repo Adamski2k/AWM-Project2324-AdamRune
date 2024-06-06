@@ -32,6 +32,8 @@ data class ProfileImageResponse(
 data class UploadRequest(val username: String, val pfp: String)
 data class UploadResponse(val status: String, val error: String?)
 data class UpdateTaskStatusRequest(val task_id: Int, val status_id: Int)
+data class AddUserToGroupRequest(val groep_id: Int, val username: String)
+
 interface ApiService {
     @POST("login.php")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
@@ -56,4 +58,6 @@ interface ApiService {
     suspend fun uploadProfileImage(@Body requestBody: UploadRequest): UploadResponse
     @POST("updateTaskStatus.php")
     fun updateTaskStatus(@Body request: UpdateTaskStatusRequest): Call<ResponseBody>
+    @POST("addUserToGroup.php")
+    fun addUserToGroup(@Body request: AddUserToGroupRequest): Call<ResponseBody>
 }
