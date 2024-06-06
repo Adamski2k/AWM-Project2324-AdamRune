@@ -4,22 +4,31 @@ import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.FractionalThreshold
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.rememberSwipeableState
+import androidx.compose.material.swipeable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -31,10 +40,12 @@ import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.addUserToGroup
 import com.janssensadam.takenbeheer.network.createGroup
 import com.janssensadam.takenbeheer.network.updateGroupName
+import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +55,7 @@ fun GroepenScreen(username: String, password: String) {
     var showDialog by remember { mutableStateOf(false) }
     var selectedGroup by remember { mutableStateOf<Group?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showAddUserDialog by remember { mutableStateOf(false) }
     val groups = groepenViewModel.groups
 
     LaunchedEffect(Unit) {
@@ -67,8 +79,18 @@ fun GroepenScreen(username: String, password: String) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
+            if (showEditDialog && selectedGroup != null) {
+                FloatingActionButton(onClick = { /* Actie voor het wijzigen van de groepsnaam */ }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Groepsnaam Wijzigen")
+                }
+            } else if (showAddUserDialog && selectedGroup != null) {
+                FloatingActionButton(onClick = { /* Actie voor het toevoegen van een gebruiker */ }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Gebruiker Toevoegen")
+                }
+            } else {
+                FloatingActionButton(onClick = { showDialog = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
+                }
             }
         }
     ) { innerPadding ->
@@ -80,13 +102,15 @@ fun GroepenScreen(username: String, password: String) {
             items(groups) { group ->
                 GroupItem(
                     group = group,
-                    onClick = {
-                        selectedGroup = group
-                        showEditDialog = false
-                    },
-                    onLongClick = {
+                    onSwipeLeft = {
                         selectedGroup = group
                         showEditDialog = true
+                        showAddUserDialog = false
+                    },
+                    onSwipeRight = {
+                        selectedGroup = group
+                        showEditDialog = false
+                        showAddUserDialog = true
                     }
                 )
             }
@@ -102,26 +126,24 @@ fun GroepenScreen(username: String, password: String) {
             )
         }
 
-        if (showEditDialog) {
-            selectedGroup?.let { group ->
-                EditGroupDialog(
-                    group = group,
-                    onDismiss = { showEditDialog = false },
-                    onGroupUpdated = { updatedGroup ->
-                        groepenViewModel.updateGroups(
-                            groups.map {
-                                if (it.groep_id == updatedGroup.groep_id) updatedGroup else it
-                            }
-                        )
-                    }
-                )
-            }
+        if (showEditDialog && selectedGroup != null) {
+            EditGroupDialog(
+                group = selectedGroup!!,
+                onDismiss = { showEditDialog = false },
+                onGroupUpdated = { updatedGroup ->
+                    groepenViewModel.updateGroups(
+                        groups.map {
+                            if (it.groep_id == updatedGroup.groep_id) updatedGroup else it
+                        }
+                    )
+                }
+            )
         }
 
-        selectedGroup?.let { group ->
+        if (showAddUserDialog && selectedGroup != null) {
             AddUserToGroupDialog(
-                group = group,
-                onDismiss = { selectedGroup = null },
+                group = selectedGroup!!,
+                onDismiss = { showAddUserDialog = false },
                 onUserAdded = { username ->
                     groepenViewModel.updateGroups(groups) // Update groups as necessary
                 }
@@ -130,21 +152,35 @@ fun GroepenScreen(username: String, password: String) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GroupItem(group: Group, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
+    var offsetX by remember { mutableStateOf(0f) }
+    val density = LocalDensity.current
+    val maxSwipePx = with(density) { 300.dp.toPx() }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp)
-            .combinedClickable(
-                onClick = {
-                    onClick()
+            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .draggable(
+                orientation = Orientation.Horizontal,
+                state = rememberDraggableState { delta ->
+                    offsetX += delta
                 },
-                onLongClick = {
-                    onLongClick()
+                onDragStopped = {
+                    when {
+                        offsetX > maxSwipePx / 2 -> {
+                            onSwipeRight()
+                        }
+                        offsetX < -maxSwipePx / 2 -> {
+                            onSwipeLeft()
+                        }
+                    }
+                    offsetX = 0f
                 }
             )
+            .background(MaterialTheme.colorScheme.surface)
     ) {
         Card(
             shape = RoundedCornerShape(8.dp),
