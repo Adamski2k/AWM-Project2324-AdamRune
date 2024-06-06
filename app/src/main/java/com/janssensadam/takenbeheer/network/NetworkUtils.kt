@@ -113,3 +113,21 @@ fun addUserToGroup(context: Context, groepId: Int, username: String, onSuccess: 
         }
     })
 }
+
+fun updateGroupName(context: Context, groepId: Int, groupName: String, onSuccess: () -> Unit, onFailure: (String) -> Unit) {
+    val request = UpdateGroupNameRequest(groep_id = groepId, name = groupName)
+    RetrofitClient.apiService.updateGroupName(request).enqueue(object : Callback<ResponseBody> {
+        override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+            if (response.isSuccessful) {
+                onSuccess()
+            } else {
+                val errorMessage = response.errorBody()?.string() ?: "Unknown error"
+                onFailure("Failed to update group name: $errorMessage")
+            }
+        }
+
+        override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+            onFailure("Network error: ${t.message}")
+        }
+    })
+}

@@ -33,6 +33,7 @@ data class UploadRequest(val username: String, val pfp: String)
 data class UploadResponse(val status: String, val error: String?)
 data class UpdateTaskStatusRequest(val task_id: Int, val status_id: Int)
 data class AddUserToGroupRequest(val groep_id: Int, val username: String)
+data class UpdateGroupNameRequest(val groep_id: Int, val name: String)
 
 interface ApiService {
     @POST("login.php")
@@ -60,4 +61,6 @@ interface ApiService {
     fun updateTaskStatus(@Body request: UpdateTaskStatusRequest): Call<ResponseBody>
     @POST("addUserToGroup.php")
     fun addUserToGroup(@Body request: AddUserToGroupRequest): Call<ResponseBody>
+    @POST("updateGroupName.php")
+    fun updateGroupName(@Body request: UpdateGroupNameRequest): Call<ResponseBody>
 }
