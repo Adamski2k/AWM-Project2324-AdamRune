@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ import com.janssensadam.takenbeheer.network.LoginRequest
 import com.janssensadam.takenbeheer.network.RetrofitClient
 import com.janssensadam.takenbeheer.network.addUserToGroup
 import com.janssensadam.takenbeheer.network.createGroup
+import com.janssensadam.takenbeheer.network.deleteGroup
 import com.janssensadam.takenbeheer.network.fetchProfileImage
 import com.janssensadam.takenbeheer.network.updateGroupName
 import kotlinx.coroutines.launch
@@ -60,30 +62,20 @@ fun GroepenScreen(username: String, password: String) {
     var selectedGroup by remember { mutableStateOf<Group?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showAddUserDialog by remember { mutableStateOf(false) }
-    var profileImage by remember { mutableStateOf<String?>(null) }
     val groups = groepenViewModel.groups
 
     LaunchedEffect(Unit) {
         fetchGroups(username, password) { fetchedGroups ->
             groepenViewModel.updateGroups(fetchedGroups)
         }
-        fetchProfileImage(username, onSuccess = { image ->
-            profileImage = image
-        },
-            onFailure = { error ->
-                Log.e("TakenScreen", "Failed to fetch profile image: $error")
-            }
-        )
     }
 
     Scaffold(
         topBar = {
             CenteredTopAppBar(
-                username = username,
-                profileImage = profileImage,
                 title = {
                     Text(
-                        "Je groepen",
+                        "Groepen",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
@@ -93,18 +85,8 @@ fun GroepenScreen(username: String, password: String) {
             )
         },
         floatingActionButton = {
-            if (showEditDialog && selectedGroup != null) {
-                FloatingActionButton(onClick = { /* Actie voor het wijzigen van de groepsnaam */ }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Groepsnaam Wijzigen")
-                }
-            } else if (showAddUserDialog && selectedGroup != null) {
-                FloatingActionButton(onClick = { /* Actie voor het toevoegen van een gebruiker */ }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Gebruiker Toevoegen")
-                }
-            } else {
-                FloatingActionButton(onClick = { showDialog = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
-                }
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = "Groep Toevoegen")
             }
         }
     ) { innerPadding ->
@@ -123,8 +105,17 @@ fun GroepenScreen(username: String, password: String) {
                     },
                     onSwipeRight = {
                         selectedGroup = group
-                        showEditDialog = false
                         showAddUserDialog = true
+                        showEditDialog = false
+                    },
+                    onDelete = {
+                        deleteGroup(group.groep_id) { success ->
+                            if (success) {
+                                fetchGroups(username, password) { fetchedGroups ->
+                                    groepenViewModel.updateGroups(fetchedGroups)
+                                }
+                            }
+                        }
                     }
                 )
             }
@@ -159,17 +150,22 @@ fun GroepenScreen(username: String, password: String) {
                 group = selectedGroup!!,
                 onDismiss = { showAddUserDialog = false },
                 onUserAdded = { username ->
-                    groepenViewModel.updateGroups(groups) // Update groups as necessary
+                    // Handle user added to group
+                    fetchGroups(username, password) { fetchedGroups ->
+                        groepenViewModel.updateGroups(fetchedGroups)
+                    }
                 }
             )
         }
     }
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
+fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit, onDelete: () -> Unit) {
     var offsetX by remember { mutableStateOf(0f) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val maxSwipePx = with(density) { 300.dp.toPx() }
 
@@ -195,11 +191,18 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                     offsetX = 0f
                 }
             )
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = {
+                        showDeleteDialog = true
+                    }
+                )
+            }
     ) {
         // Right swipe icon
         if (offsetX > 0) {
             Icon(
-                imageVector = Icons.Default.PersonAdd,
+                imageVector = Icons.Default.PersonAdd, // Gebruik een passend icoon
                 contentDescription = "Add User",
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -211,7 +214,7 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
         // Left swipe icon
         if (offsetX < 0) {
             Icon(
-                imageVector = Icons.Default.Edit,
+                imageVector = Icons.Default.Edit, // Gebruik een passend icoon
                 contentDescription = "Edit Group",
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -241,6 +244,14 @@ fun GroupItem(group: Group, onSwipeLeft: () -> Unit, onSwipeRight: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        DeleteGroupDialog(
+            group = group,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = onDelete
+        )
     }
 }
 
@@ -428,5 +439,31 @@ fun CenteredTopAppBar(
         },
         colors = colors,
         modifier = modifier
+    )
+}
+
+@Composable
+fun DeleteGroupDialog(
+    group: Group,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Button(onClick = {
+                onConfirm()
+                onDismiss()
+            }) {
+                Text("Bevestigen")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        },
+        title = { Text("Groep verwijderen") },
+        text = { Text("Weet je zeker dat je de groep '${group.name}' wilt verwijderen?") }
     )
 }

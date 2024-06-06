@@ -36,6 +36,7 @@ data class AddUserToGroupRequest(val groep_id: Int, val username: String)
 data class UpdateGroupNameRequest(val groep_id: Int, val name: String)
 data class UpdateTaskGroupRequest(val task_id: Int, val groep_id: Int)
 data class DeleteTaskRequest(val task_id: Int)
+data class DeleteGroupRequest(val groep_id: Int)
 interface ApiService {
     @POST("login.php")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
@@ -68,4 +69,6 @@ interface ApiService {
     fun updateTaskGroup(@Body request: UpdateTaskGroupRequest): Call<ResponseBody>
     @POST("deleteTask.php")
     fun deleteTask(@Body request: DeleteTaskRequest): Call<ResponseBody>
+    @POST("deleteGroup.php")
+    fun deleteGroup(@Body request: DeleteGroupRequest): Call<ResponseBody>
 }
