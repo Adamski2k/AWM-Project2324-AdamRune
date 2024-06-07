@@ -75,7 +75,7 @@ fun GroepenScreen(username: String, password: String) {
                 profileImage = profileImage,
                 title = {
                     Text(
-                        "Groepen",
+                        "Je Groepen",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
@@ -150,10 +150,7 @@ fun GroepenScreen(username: String, password: String) {
                 group = selectedGroup!!,
                 onDismiss = { showAddUserDialog = false },
                 onUserAdded = { username ->
-                    // Handle user added to group
-                    fetchGroups(username, password) { fetchedGroups ->
-                        groepenViewModel.updateGroups(fetchedGroups)
-                    }
+                    //
                 }
             )
         }
