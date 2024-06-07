@@ -71,4 +71,6 @@ interface ApiService {
     fun deleteTask(@Body request: DeleteTaskRequest): Call<ResponseBody>
     @POST("deleteGroup.php")
     fun deleteGroup(@Body request: DeleteGroupRequest): Call<ResponseBody>
+    @POST("logout.php")
+    fun logout(): Call<ResponseBody>
 }

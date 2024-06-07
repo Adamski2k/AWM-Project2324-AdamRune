@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,6 +37,7 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.janssensadam.takenbeheer.models.LoginViewModel
 import com.janssensadam.takenbeheer.models.ProfileViewModel
 import com.janssensadam.takenbeheer.network.fetchProfileImage
+import com.janssensadam.takenbeheer.network.logout
 import com.janssensadam.takenbeheer.network.uploadProfileImage
 import com.yalantis.ucrop.UCrop
 import java.io.ByteArrayOutputStream
@@ -203,7 +206,7 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
                 Text("Toon uw afgewerkte taken")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Button to upload profile image
             Button(
@@ -215,6 +218,31 @@ fun ProfileScreen(navController: NavController, loginViewModel: LoginViewModel) 
                     .padding(16.dp)
             ) {
                 Text("Upload profielfoto")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Logout button
+            Button(
+                onClick = {
+                    logout { success ->
+                        if (success) {
+                            navController.navigate("login") {
+                                popUpTo("profile") { inclusive = true }
+                            }
+                        } else {
+                            Log.e("ProfileScreen", "Failed to logout")
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Default.ExitToApp, contentDescription = "Logout")
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Uitloggen")
             }
         }
 

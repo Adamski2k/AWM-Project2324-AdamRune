@@ -56,9 +56,12 @@ fun TakenBeheerApp(loginViewModel: LoginViewModel) {
         val navController = rememberNavController()
         var loginResultaat by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
 
+        val currentBackStackEntry by navController.currentBackStackEntryAsState()
+        val showBottomBar = currentBackStackEntry?.destination?.route != "login"
+
         Scaffold(
             bottomBar = {
-                if (loginResultaat?.first == true) {
+                if (showBottomBar && loginResultaat?.first == true) {
                     BottomNavigationBar(navController, loginViewModel)
                 }
             }

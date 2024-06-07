@@ -170,3 +170,15 @@ fun deleteGroup(groepId: Int, onResult: (Boolean) -> Unit) {
         }
     })
 }
+
+fun logout(onResult: (Boolean) -> Unit) {
+    RetrofitClient.apiService.logout().enqueue(object : Callback<ResponseBody> {
+        override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+            onResult(response.isSuccessful)
+        }
+
+        override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+            onResult(false)
+        }
+    })
+}
